@@ -1,4 +1,4 @@
-"""Evaluate a served model on the validation or test questions.
+"""Evaluate a served model on the validation, dev or test questions.
 
     uv run python -m evaluation.run_eval --data-dir F:/queryproof-data --name base \\
         --base-url http://localhost:8080/v1 --model qwen --revision <commit or file hash>
@@ -29,7 +29,11 @@ from queryproof.sandbox import Result, run_many
 from queryproof.schema import format_schema, load_schema
 
 ROOT = Path(__file__).parent.parent
-DATABASES = {"validation": "train_databases", "test": "dev_databases"}
+DATABASES = {
+    "validation": "train_databases",
+    "dev": "dev_databases",  # Standard BIRD dev: a second test set, not for tuning.
+    "test": "test_databases",
+}
 # BIRD allows 30 seconds, but some gold queries come close to that when the machine is busy.
 QUERY_TIMEOUT = 60.0
 
@@ -201,8 +205,10 @@ def main() -> None:
     parser.add_argument("--limit", type=int, help="first N questions, validation only")
     parser.add_argument("--fresh", action="store_true", help="ignore cached replies")
     args = parser.parse_args()
-    if args.split == "test" and args.limit:
-        parser.error("Use validation for partial runs. The test set is for full, final runs.")
+    if args.split != "validation" and args.limit:
+        parser.error(
+            "Use validation for partial runs. The dev and test sets are for full, final runs."
+        )
     output = ROOT / "results" / f"{args.name}.json"
     if output.exists():
         parser.error(f"{output} exists. Choose another --name.")
@@ -237,10 +243,11 @@ def main() -> None:
     run = {"settings": settings, "metrics": metrics, "predictions": predictions}
     text = json.dumps(run, indent=1, ensure_ascii=False)
     output.write_text(text + "\n", encoding="utf-8", newline="\n")
-    if args.split == "test":
+    if args.split != "validation":
         with (ROOT / "results" / "test_runs.md").open("a", encoding="utf-8", newline="\n") as log:
             log.write(
-                f"- {settings['started']} `{args.name}`: {args.model} at {args.revision}, "
+                f"- {settings['started']} `{args.name}` ({args.split}): "
+                f"{args.model} at {args.revision}, "
                 f"official {metrics['official']['accuracy']:.1%}, commit {settings['commit'][:7]}\n"
             )
     for metric in ("official", "strict"):

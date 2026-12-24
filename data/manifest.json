@@ -9,6 +9,10 @@
       "url": "https://huggingface.co/datasets/birdsql/bird23-train-filtered/resolve/4068469807b255fcfc0816bdd520946fe460d256/train_column_meaning.json",
       "sha256": "7928ddb444fd6e1b96b13ef6a1a87f4b9cf138e8354873c0ed7ca2878d7a88db"
     },
+    "dev.json": {
+      "url": "https://huggingface.co/datasets/birdsql/bird_sql_dev_20251106/resolve/3c11fb193e5439b338e23677fa0aae11e8b85db9/data/dev_20251106-00000-of-00001.json",
+      "sha256": "ffd8018378ddb1a8794753e0a31cfc81862ff7318a5184c22f3dc4ce03a03feb"
+    },
     "test.jsonl": {
       "url": "https://huggingface.co/datasets/birdsql/bird_mini_dev/resolve/5b256b5a9c17478f06ed6912612e9a14d17065c8/data/mini_dev_sqlite.jsonl",
       "sha256": "926af2a0d1b47e5d0d15a7aa8a34d4721007f4550a881555b6a89496b54a2606"
@@ -26,7 +30,7 @@
   },
   "seed": 20261224,
   "train": {
-    "questions": 5972,
+    "questions": 5965,
     "databases": [
       "address",
       "airline",
@@ -104,6 +108,22 @@
       "trains"
     ]
   },
+  "dev": {
+    "questions": 1532,
+    "databases": [
+      "california_schools",
+      "card_games",
+      "codebase_community",
+      "debit_card_specializing",
+      "european_football_2",
+      "financial",
+      "formula_1",
+      "student_club",
+      "superhero",
+      "thrombosis_prediction",
+      "toxicology"
+    ]
+  },
   "test": {
     "questions": 500,
     "databases": [
@@ -143,15 +163,27 @@
     "train-6283": "too_large: Result exceeds the size limit",
     "train-6303": "too_large: Result exceeds the size limit",
     "train-6322": "too_large: Result exceeds the size limit",
+    "train-6410": "timeout: Query exceeded 30 seconds",
+    "train-6411": "timeout: Query exceeded 30 seconds",
+    "train-6412": "timeout: Query exceeded 30 seconds",
+    "train-6430": "timeout: Query exceeded 30 seconds",
+    "train-6436": "timeout: Query exceeded 30 seconds",
     "train-6443": "too_large: Result exceeds the size limit",
+    "train-6451": "timeout: Query exceeded 30 seconds",
+    "train-6459": "timeout: Query exceeded 30 seconds",
     "train-6463": "too_large: Result exceeds the size limit",
     "train-6464": "too_large: Result exceeds the size limit"
   },
+  "dropped_from_dev": {
+    "384": "too_large: Result exceeds the size limit",
+    "1131": "timeout: Query exceeded 30 seconds"
+  },
   "unusable_test_gold": {},
+  "near_duplicates_of_dev": [],
   "near_duplicates_of_test": [],
   "kaggle_bundle": {
-    "bytes": 1604866757,
-    "sha256": "43d691a29638947e62e1f21a7b1d1db065d83631d0360ed437840d4f377607a6",
+    "bytes": 1604866182,
+    "sha256": "75b80208b622c2e525420e7ae3fb6c85891b2bf0e0d6a7d92732d18234d90011",
     "max_database_bytes": 1100000000,
     "excluded_databases": [
       "bike_share_1",
@@ -166,7 +198,7 @@
     ],
     "questions": {
       "train": {
-        "kept": 5271,
+        "kept": 5264,
         "removed": 701
       },
       "validation": {

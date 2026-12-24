@@ -21,7 +21,7 @@ from training.prepare_data import (
 
 
 def build_bundle(data_dir: Path, bundle: Path, max_bytes: int = MAX_BUNDLED_DATABASE_BYTES) -> dict:
-    """Write the bundle and describe it. Never includes the test set."""
+    """Write the bundle and describe it. Never includes the dev or test set."""
     databases = data_dir / "train_databases"
     excluded, counts = set(), {}
     with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as archive:

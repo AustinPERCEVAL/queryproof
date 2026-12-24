@@ -37,14 +37,20 @@ QUESTIONS = {
         "/train_column_meaning.json",
         None,
     ),
+    "dev": (
+        f"{HUB}/bird_sql_dev_20251106/resolve/3c11fb193e5439b338e23677fa0aae11e8b85db9"
+        "/data/dev_20251106-00000-of-00001.json",
+        "ffd8018378ddb1a8794753e0a31cfc81862ff7318a5184c22f3dc4ce03a03feb",
+    ),
     "test": (
         f"{HUB}/bird_mini_dev/resolve/5b256b5a9c17478f06ed6912612e9a14d17065c8"
         "/data/mini_dev_sqlite.jsonl",
         "926af2a0d1b47e5d0d15a7aa8a34d4721007f4550a881555b6a89496b54a2606",
     ),
 }
-# The 2026 Mini-Dev annotations use newer copies of these databases than dev.zip. The dataset card
-# links images whose last layer holds one database: (layer digest, SHA-256 of the database).
+# The test questions (Mini-Dev 2026) use newer copies of these databases than dev.zip, while the
+# dev questions still match dev.zip. The Mini-Dev card links images whose last layer holds one
+# database: (layer digest, SHA-256 of the database).
 UPDATED_IMAGE = "3036197201/bird-mini-dev-sqlite"
 UPDATED_DATABASES = {
     "california_schools": (
@@ -242,10 +248,19 @@ def main() -> None:
             shutil.rmtree(partial, ignore_errors=True)
             extract_databases(archive, partial)
             partial.rename(databases)
-    update_test_databases(downloads, args.data_dir / "dev_databases")
+    test_databases = args.data_dir / "test_databases"
+    if not test_databases.exists():
+        partial = test_databases.with_suffix(".partial")
+        shutil.rmtree(partial, ignore_errors=True)
+        shutil.copytree(args.data_dir / "dev_databases", partial)
+        partial.rename(test_databases)
+    update_test_databases(downloads, test_databases)
 
     test = read_jsonl(downloads / "test.jsonl")
-    test_problems = gold_problems(test, args.data_dir / "dev_databases", args.workers)
+    test_problems = gold_problems(test, test_databases, args.workers)
+    all_dev = json.loads((downloads / "dev.json").read_text(encoding="utf-8"))
+    dev_problems = gold_problems(all_dev, args.data_dir / "dev_databases", args.workers)
+    dev = [row for row, problem in zip(all_dev, dev_problems, strict=True) if problem is None]
     raw = [
         {"question_id": f"train-{i}", **row}
         for i, row in enumerate(read_jsonl(downloads / "train.jsonl"))
@@ -264,22 +279,27 @@ def main() -> None:
     }
     train, validation = split_by_database(usable, schema_sizes, VALIDATION_SHARE, SEED)
 
-    split_databases = [{row["db_id"] for row in rows} for rows in (train, validation, test)]
+    # Dev and test share their databases with each other, but never with training or validation.
+    split_databases = [{row["db_id"] for row in rows} for rows in (train, validation, test + dev)]
     if sum(map(len, split_databases)) != len(set.union(*split_databases)):
         raise ValueError("A database appears in more than one split")
 
-    for name, rows in (("train", train), ("validation", validation), ("test", test)):
+    splits = {"train": train, "validation": validation, "dev": dev, "test": test}
+    for name, rows in splits.items():
         write_jsonl(questions / f"{name}.jsonl", rows)
     manifest = {
         "license": "CC BY-SA 4.0, BIRD (https://bird-bench.github.io)",
         "sources": sources,
         "seed": SEED,
-        "train": summary(train),
-        "validation": summary(validation),
-        "test": summary(test),
+        **{name: summary(rows) for name, rows in splits.items()},
         "dropped_from_training": {
             row["question_id"]: problem
             for row, problem in zip(raw, problems, strict=True)
+            if problem is not None
+        },
+        "dropped_from_dev": {
+            row["question_id"]: problem
+            for row, problem in zip(all_dev, dev_problems, strict=True)
             if problem is not None
         },
         "unusable_test_gold": {
@@ -287,13 +307,16 @@ def main() -> None:
             for row, problem in zip(test, test_problems, strict=True)
             if problem is not None
         },
+        "near_duplicates_of_dev": near_duplicates(train + validation, dev),
         "near_duplicates_of_test": near_duplicates(train + validation, test),
     }
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print({name: manifest[name]["questions"] for name in ("train", "validation", "test")})
+    print({name: manifest[name]["questions"] for name in splits})
     print("dropped:", Counter(p.split(":")[0] for p in problems if p))
+    print("dropped from dev:", manifest["dropped_from_dev"])
     print("unusable test gold:", manifest["unusable_test_gold"])
-    print("near duplicates of test:", len(manifest["near_duplicates_of_test"]))
+    for name in ("dev", "test"):
+        print(f"near duplicates of {name}:", len(manifest[f"near_duplicates_of_{name}"]))
 
 
 if __name__ == "__main__":

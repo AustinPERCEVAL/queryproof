@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data, weights and run outputs. Small metrics belong in results/, which is committed.
+/data/*
+!/data/manifest.json
+/checkpoints/
+/models/
+/mlruns/
+mlflow.db
+*.sqlite
+*.db
+*.gguf
+*.safetensors

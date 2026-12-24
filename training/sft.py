@@ -8,13 +8,14 @@ Rerun the same command to continue from the last checkpoint in the output folder
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 
 import torch
 import yaml
 from datasets import Dataset
 from peft import LoraConfig
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, TrainerCallback
 from transformers.trainer_utils import get_last_checkpoint
 from trl import SFTConfig, SFTTrainer
 
@@ -43,12 +44,24 @@ def load_examples(path: Path, tokenizer, target: str, max_tokens: int, limit: in
     return Dataset.from_list(kept)
 
 
+class StopAtDeadline(TrainerCallback):
+    """Save a checkpoint and stop after a number of hours."""
+
+    def __init__(self, hours: float):
+        self.deadline = time.monotonic() + hours * 3600
+
+    def on_step_end(self, args, state, control, **kwargs):
+        if time.monotonic() >= self.deadline:
+            control.should_save = control.should_training_stop = True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--limit", type=int, help="use only the first N examples")
+    parser.add_argument("--max-hours", type=float, default=float("inf"))
     args = parser.parse_args()
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     args.output.mkdir(parents=True, exist_ok=True)
@@ -96,9 +109,13 @@ def main() -> None:
             report_to="mlflow",
             **config["trainer"],
         ),
+        callbacks=[StopAtDeadline(args.max_hours)],
     )
     trainer.train(resume_from_checkpoint=get_last_checkpoint(str(args.output)))
-    trainer.save_model(str(args.output / "final"))
+    if trainer.state.global_step < trainer.state.max_steps:
+        print(f"stopped early at step {trainer.state.global_step} of {trainer.state.max_steps}")
+    else:
+        trainer.save_model(str(args.output / "final"))
     print(f"peak GPU memory: {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB")
 
 

@@ -7,7 +7,6 @@ import json
 import os
 import re
 import subprocess
-import tarfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -88,15 +87,6 @@ def read_log(text: str) -> dict:
 
 
 def main() -> None:
-    with tarfile.open(find("code.pkg")) as archive:
-        print("code version:", archive.pax_headers.get("comment"), flush=True)
-        archive.extractall(REPOSITORY, filter="data")
-    subprocess.run(["pip", "install", "-q", "uv"], check=True)  # noqa: S607
-    subprocess.run(  # noqa: S603
-        ["uv", "sync", "--locked", "--group", "train", "--python", "3.12"],  # noqa: S607
-        cwd=REPOSITORY,
-        check=True,
-    )
     convert = "import json, yaml; print(json.dumps(yaml.safe_load(open('configs/sft-plan.yaml'))))"
     config = subprocess.run(  # noqa: S603
         [".venv/bin/python", "-c", convert],

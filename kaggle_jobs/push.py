@@ -18,7 +18,7 @@ ROOT = Path(__file__).parent.parent
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("job", choices=["pilot"])
+    parser.add_argument("job", choices=["pilot", "sft"])
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--kaggle", default="kaggle", help="path to the Kaggle command")
     parser.add_argument("--new-data", action="store_true", help="upload changed examples again")
@@ -82,12 +82,13 @@ def main() -> None:
     folder = staging / args.job
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir()
-    shutil.copy(ROOT / "kaggle_jobs" / f"{args.job}.py", folder)
+    start = (ROOT / "kaggle_jobs" / "start.py").read_text(encoding="utf-8")
+    (folder / "start.py").write_text(start.replace('JOB = "pilot"', f'JOB = "{args.job}"'), "utf-8")
     slug = f"queryproof-{args.job}"
     metadata = {
         "id": f"{user}/{slug}",
         "title": slug,
-        "code_file": f"{args.job}.py",
+        "code_file": "start.py",
         "language": "python",
         "kernel_type": "script",
         "is_private": True,

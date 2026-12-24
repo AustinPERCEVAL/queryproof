@@ -141,7 +141,8 @@ Do not use `Qwen2.5-Coder-3B-Instruct` unless the user accepts its separate, non
 ```text
 queryproof/
   src/queryproof/
-    schema.py      schema loading, serialization, selection, value matching
+    schema.py      schema loading and serialization
+    linking.py     value matching and schema selection
     prompt.py      prompt building and SQL extraction
     sandbox.py     validation and read-only execution
     compare.py     official and strict result comparison

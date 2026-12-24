@@ -175,8 +175,8 @@
   "near_duplicates_of_dev": [],
   "near_duplicates_of_test": [],
   "kaggle_bundle": {
-    "bytes": 1604866757,
-    "sha256": "aaddb587925ec452e3a17daf3d4d34623317fbbc8366e2e5f358ba51ecae5a7a",
+    "bytes": 1765587953,
+    "sha256": "9211aae56e534a2a6586f8875980dd1926f08bb47639e95f1298240c7f45d3c5",
     "max_database_bytes": 1100000000,
     "excluded_databases": [
       "bike_share_1",

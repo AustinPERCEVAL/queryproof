@@ -6,7 +6,7 @@ from pathlib import Path
 from queryproof.linking import find_values, select_schema
 from queryproof.schema import format_schema, load_schema
 
-# Frozen after Phase 3: changing anything here or in schema.py means training again.
+# Frozen after Phase 3: changing this file, schema.py or linking.py means training again.
 MAX_SCHEMA_CHARS = 10_000
 
 SYSTEM = (

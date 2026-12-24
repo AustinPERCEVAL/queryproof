@@ -1,13 +1,13 @@
 # Progress
 
-**Next action:** Phase 3, schema selection. Use only validation for decisions.
+**Next action:** Phase 4, supervised fine-tuning. Overfit 32 examples with a 0.5B to 0.8B model on the laptop first. The real run needs the user's Kaggle account and API token.
 
 ## Phases
 
 - [x] 0. Setup (local gate passed 2026-12-24; Linux not run yet)
 - [x] 1. Sandbox, comparison and data
 - [x] 2. Baseline and evaluation harness
-- [ ] 3. Schema selection
+- [x] 3. Schema selection (gate passed; no accuracy gain before training)
 - [ ] 4. Supervised fine-tuning
 - [ ] 5. Reinforcement learning with GRPO
 - [ ] 6. The agent
@@ -41,7 +41,7 @@ Measured once on the laptop: about 1.7 ms per small query after the worker start
 - 25 of 6,601 training questions were dropped, all because the gold result exceeds the sandbox size limit. None failed, timed out or came back empty.
 - No database is shared between splits. No train or validation question reaches 0.8 word overlap (Jaccard) with a test question. This does not rule out paraphrases.
 - The parser accepts all 7,101 gold queries.
-- Kaggle bundle: 1.6 GB, without the 9 databases over 1.1 GB. It keeps 5,271 train and all 604 validation questions. Not uploaded.
+- Kaggle bundle: 1.8 GB with value indexes, without the 9 databases over 1.1 GB. It keeps 5,271 train and all 604 validation questions. Not uploaded.
 
 Not verified: Linux.
 
@@ -73,6 +73,24 @@ Schema text, prompts, model client, `evaluation/run_eval.py` and `evaluation/sta
 
 Not verified: training Qwen3.5 on Kaggle T4 GPUs. The pinned TRL, Transformers, vLLM and llama.cpp converter all list support for it.
 
+## Phase 3 evidence
+
+**Gate passed:** at the chosen limit of 10,000 characters, 99.5% of validation questions keep every column the gold query reads with BIRD's hints, and 96.2% without (`results/schema_recall.json`). Without trimming it is 100% by definition.
+
+Accuracy on validation, untrained Qwen3.5-2B, official metric:
+
+| Setting | With hints | Without hints |
+|---|---|---|
+| Phase 2 format | 36.8% | 33.1% |
+| + value matching, no trimming | 37.6% | 34.4% |
+| + trimming to 6,000 characters | 37.4% | 34.3% |
+| + trimming to 4,000 characters | 37.3% | not measured |
+| **Frozen: value matching, 10,000 characters** | **37.6% (33.8 to 41.4)** | not measured |
+
+- **No setting is significantly better than the Phase 2 format** (all p > 0.25). Trimming loses no measurable accuracy and shortens prompts: the longest validation prompt is 3,032 tokens instead of 4,314.
+- Value matching finds 565 of 623 exact text filters from the gold queries with hints and 489 without, in about 7 ms per question.
+- Compare trained models with `results/val-frozen-base.json`. The dev and test baselines used the Phase 2 format, so Phase 10 must rerun them.
+
 ## Decisions
 
 | Date | Decision | Reason |
@@ -93,6 +111,9 @@ Not verified: training Qwen3.5 on Kaggle T4 GPUs. The pinned TRL, Transformers, 
 | 2026-12-24 | `dev_databases` is `dev.zip` as published; `test_databases` has the 2026 updates | Dev gold answers fit the original files: with the updated ones, 6 come back empty and 84 change |
 | 2026-12-24 | Two dev questions are left out | Gold query 1131 runs over 60 s, and 384 returns too many rows |
 | 2026-12-24 | One 60 s limit for data preparation and evaluation | With 30 s, a busy PC silently dropped 7 training questions. The 60 s rebuild restored an identical file |
+| 2026-12-24 | Prompt format frozen: value matching on, schemas trimmed to 10,000 characters | Best measured balance of recall and length. Changing `prompt.py`, `schema.py` or `linking.py` now means training again |
+| 2026-12-24 | Value matching kept without a significant gain | It is cheap, and a trained model may learn to use it. Repeat the ablation after Phase 4 and remove it if it still does nothing |
+| 2026-12-24 | Gold columns are read from SQLite's authorizer, not sqlglot | SQLite resolves aliases and subqueries itself |
 
 ## Known issues
 

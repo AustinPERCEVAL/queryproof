@@ -1,0 +1,178 @@
+{
+  "license": "CC BY-SA 4.0, BIRD (https://bird-bench.github.io)",
+  "sources": {
+    "train.jsonl": {
+      "url": "https://huggingface.co/datasets/birdsql/bird23-train-filtered/resolve/4068469807b255fcfc0816bdd520946fe460d256/data/train-00000-of-00001.jsonl",
+      "sha256": "2ee64aa593e1adc59be7d5b9ce2395372a8ee27fdd94a3fb4d2fe09f3cd34bc8"
+    },
+    "column_meaning.json": {
+      "url": "https://huggingface.co/datasets/birdsql/bird23-train-filtered/resolve/4068469807b255fcfc0816bdd520946fe460d256/train_column_meaning.json",
+      "sha256": "7928ddb444fd6e1b96b13ef6a1a87f4b9cf138e8354873c0ed7ca2878d7a88db"
+    },
+    "test.jsonl": {
+      "url": "https://huggingface.co/datasets/birdsql/bird_mini_dev/resolve/5b256b5a9c17478f06ed6912612e9a14d17065c8/data/mini_dev_sqlite.jsonl",
+      "sha256": "926af2a0d1b47e5d0d15a7aa8a34d4721007f4550a881555b6a89496b54a2606"
+    },
+    "train.zip": {
+      "url": "https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip",
+      "bytes": 8919543554,
+      "sha256": "66e9e3115b59559554013aa3b124156249f30437a6b4e4f96de3d2dfb5ae8cbc"
+    },
+    "dev.zip": {
+      "url": "https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip",
+      "bytes": 346207293,
+      "sha256": "cdd6d19faeb45a23970b98d3ef6c40a87987c95459c2cf12076897a60cf5a630"
+    }
+  },
+  "seed": 20261224,
+  "train": {
+    "questions": 5855,
+    "databases": [
+      "address",
+      "airline",
+      "app_store",
+      "authors",
+      "bike_share_1",
+      "book_publishing_company",
+      "books",
+      "car_retails",
+      "chicago_crime",
+      "citeseer",
+      "codebase_comments",
+      "coinmarketcap",
+      "college_completion",
+      "cookbook",
+      "craftbeer",
+      "disney",
+      "donor",
+      "european_football_1",
+      "food_inspection",
+      "hockey",
+      "ice_hockey_draft",
+      "image_and_language",
+      "language_corpus",
+      "legislator",
+      "mental_health_survey",
+      "menu",
+      "mondial_geo",
+      "movie",
+      "movie_3",
+      "movie_platform",
+      "movielens",
+      "movies_4",
+      "music_platform_2",
+      "olympics",
+      "professional_basketball",
+      "public_review_platform",
+      "regional_sales",
+      "restaurant",
+      "retail_complains",
+      "retail_world",
+      "retails",
+      "sales",
+      "sales_in_weather",
+      "shakespeare",
+      "shipping",
+      "shooting",
+      "simpson_episodes",
+      "soccer_2016",
+      "social_media",
+      "software_company",
+      "student_loan",
+      "superstore",
+      "synthea",
+      "trains",
+      "university",
+      "video_games",
+      "works_cycles",
+      "world",
+      "world_development_indicators"
+    ]
+  },
+  "validation": {
+    "questions": 721,
+    "databases": [
+      "beer_factory",
+      "cars",
+      "computer_student",
+      "cs_semester",
+      "food_inspection_2",
+      "genes",
+      "human_resources",
+      "law_episode",
+      "music_tracker",
+      "talkingdata"
+    ]
+  },
+  "test": {
+    "questions": 500,
+    "databases": [
+      "california_schools",
+      "card_games",
+      "codebase_community",
+      "debit_card_specializing",
+      "european_football_2",
+      "financial",
+      "formula_1",
+      "student_club",
+      "superhero",
+      "thrombosis_prediction",
+      "toxicology"
+    ]
+  },
+  "dropped_from_training": {
+    "train-447": "too_large: Result exceeds the size limit",
+    "train-913": "too_large: Result exceeds the size limit",
+    "train-4323": "too_large: Result exceeds the size limit",
+    "train-4327": "too_large: Result exceeds the size limit",
+    "train-4640": "too_large: Result exceeds the size limit",
+    "train-4806": "too_large: Result exceeds the size limit",
+    "train-4915": "too_large: Result exceeds the size limit",
+    "train-5081": "too_large: Result exceeds the size limit",
+    "train-5594": "too_large: Result exceeds the size limit",
+    "train-5799": "too_large: Result exceeds the size limit",
+    "train-5882": "too_large: Result exceeds the size limit",
+    "train-6058": "too_large: Result exceeds the size limit",
+    "train-6063": "too_large: Query exceeds the memory limit",
+    "train-6104": "too_large: Query exceeds the memory limit",
+    "train-6117": "too_large: Result exceeds the size limit",
+    "train-6145": "too_large: Result exceeds the size limit",
+    "train-6154": "too_large: Result exceeds the size limit",
+    "train-6273": "too_large: Result exceeds the size limit",
+    "train-6276": "too_large: Result exceeds the size limit",
+    "train-6283": "too_large: Result exceeds the size limit",
+    "train-6303": "too_large: Result exceeds the size limit",
+    "train-6322": "too_large: Result exceeds the size limit",
+    "train-6443": "too_large: Result exceeds the size limit",
+    "train-6463": "too_large: Result exceeds the size limit",
+    "train-6464": "too_large: Result exceeds the size limit"
+  },
+  "unusable_test_gold": {},
+  "near_duplicates_of_test": [],
+  "kaggle_bundle": {
+    "bytes": 1604866913,
+    "sha256": "3f69efbbdfe53eb096e82306ee741894cf1f740d483998b53482fd6e6d015972",
+    "max_database_bytes": 1100000000,
+    "excluded_databases": [
+      "bike_share_1",
+      "codebase_comments",
+      "coinmarketcap",
+      "donor",
+      "language_corpus",
+      "movie_platform",
+      "music_platform_2",
+      "talkingdata",
+      "world_development_indicators"
+    ],
+    "questions": {
+      "train": {
+        "kept": 5271,
+        "removed": 584
+      },
+      "validation": {
+        "kept": 604,
+        "removed": 117
+      }
+    }
+  }
+}

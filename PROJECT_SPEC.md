@@ -111,7 +111,7 @@ You are the lead ML engineer on this project. Build it phase by phase from this 
 | Train and validation questions | `birdsql/bird23-train-filtered` on Hugging Face | 6,601 examples, plus `train_column_meaning.json` |
 | Train databases | `https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip` | 8.9 GB compressed, much larger extracted |
 | Test questions | `birdsql/bird_mini_dev`, split `mini_dev_sqlite` | 500 examples, corrected October 2026 release |
-| Test databases | `https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip` | 346 MB, contains the SQLite dev databases |
+| Test databases | `https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip` | 346 MB, contains the SQLite dev databases. Five are outdated for the 2026 annotations, so `training/prepare_data.py` replaces them from the maintainers' images |
 
 All BIRD data is CC BY-SA 4.0. Add attribution and state the licence of derived data.
 

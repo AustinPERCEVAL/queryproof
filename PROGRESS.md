@@ -1,11 +1,11 @@
 # Progress
 
-**Next action:** the data half of Phase 1. Ask the user which drive to use (D or F) and get approval for the 8.9 GB `train.zip` download first.
+**Next action:** Phase 2, starting with schema serialization, prompt building and the evaluation harness. Running a model needs the training packages (several GB) and model weights, so ask the user first.
 
 ## Phases
 
 - [x] 0. Setup (local gate passed 2026-12-24; Linux not run yet)
-- [ ] 1. Sandbox, comparison and data (sandbox and comparison done; data not started, gate not passed)
+- [x] 1. Sandbox, comparison and data
 - [ ] 2. Baseline and evaluation harness
 - [ ] 3. Schema selection
 - [ ] 4. Supervised fine-tuning
@@ -29,7 +29,22 @@ Not verified: CI has never run on GitHub, and no training package has been insta
 
 Measured once on the laptop: about 1.7 ms per small query after the worker starts.
 
-Not verified: Linux, real BIRD databases, and the gate itself (gold against gold on Mini-Dev). Check then whether sqlglot rejects any valid gold query, and whether the limits (30 s, 100,000 rows, 50 MB, 512 MB heap) fit the gold results.
+**Gate passed 2026-12-24:** all 500 Mini-Dev gold queries run and return rows. Comparing two separate passes gives 500/500 under both the official and strict rules.
+
+| Data (`data/manifest.json`) | Questions | Databases |
+|---|---|---|
+| Train | 5,855 | 59 |
+| Validation | 721 | 10 |
+| Test (Mini-Dev, 2026 release) | 500 | 11 |
+
+- 25 of 6,601 training questions were dropped, all because the gold result exceeds the sandbox size limit. None failed, timed out or came back empty.
+- No database is shared between splits. No train or validation question reaches 0.8 word overlap (Jaccard) with a test question. This does not rule out paraphrases.
+- The parser accepts all 7,101 gold queries.
+- Kaggle bundle: 1.6 GB, without the 9 databases over 1.1 GB. It keeps 5,271 train and 604 validation questions. Not uploaded.
+
+Not verified: Linux.
+
+Data lives in `F:/queryproof-data` (about 45 GB). To rebuild it, put `train.zip` and `dev.zip` in its `downloads` folder, then run `training.prepare_data` and `training.build_bundle`.
 
 ## Decisions
 
@@ -41,9 +56,14 @@ Not verified: Linux, real BIRD databases, and the gate itself (gold against gold
 | 2026-12-24 | Sandbox functions use a denylist (`load_extension`, `fts3_tokenizer`), not an allowlist | Python's SQLite has no file-access functions, and an allowlist would reject valid queries |
 | 2026-12-24 | Result over a size limit gets status `too_large` and never counts as a match | A partial result must not be compared as if complete |
 | 2026-12-24 | Strict comparison requires column order, and row order when gold has a top-level ORDER BY | Column order follows the official rule. Ties in ORDER BY may be judged too harshly; review in Phase 2 |
+| 2026-12-24 | Five test databases come from the maintainers' 2026 images, not `dev.zip` | The corrected annotations need them: with `dev.zip`, 2 gold queries timed out and 3 returned nothing. All 11 now match the hash prefixes in the published image tags |
+| 2026-12-24 | Validation is 10 whole databases, seed 20261224 | Measures performance on unseen databases |
 
 ## Known issues
 
+- Query time depends on load. The slowest gold query (test question 40) takes about 12 s alone and 16 s with 6 workers, and two others hit the 30 s limit once while the PC was busy. Do not run evaluations next to other heavy work, and recheck any gold timeout.
+- Validation has only 10 databases, and `talkingdata` holds 117 of its 721 questions, so also report accuracy per database. It is not in the Kaggle bundle, so compare systems on the same validation subset.
+
 - Inside the Claude desktop app, uv's default cache under `AppData` fails with "cannot move the file to a different disk drive". Set `UV_CACHE_DIR` to a folder outside `AppData`.
-- Drive C has about 14 GB free. Before Phase 1 data or the training packages, put data, `HF_HOME` and `UV_CACHE_DIR` on a drive with at least 80 GB free.
+- Drive C has about 14 GB free. Before installing the training packages, put the repository's `.venv`, `HF_HOME` and `UV_CACHE_DIR` on another drive.
 - Docker Desktop was not running on 2026-12-24.

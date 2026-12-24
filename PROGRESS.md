@@ -1,12 +1,12 @@
 # Progress
 
-**Next action:** decide whether to rebuild the validation split (see Known issues), before any model is measured. Then ask the user before installing the model runtime and downloading weights for the bake-off.
+**Next action:** ask the user whether to add the standard BIRD dev set as a second test set (see Known issues). Then Phase 3, schema selection.
 
 ## Phases
 
 - [x] 0. Setup (local gate passed 2026-12-24; Linux not run yet)
 - [x] 1. Sandbox, comparison and data
-- [ ] 2. Baseline and evaluation harness (harness done; no model run yet, gate not passed)
+- [x] 2. Baseline and evaluation harness
 - [ ] 3. Schema selection
 - [ ] 4. Supervised fine-tuning
 - [ ] 5. Reinforcement learning with GRPO
@@ -46,14 +46,29 @@ Not verified: Linux.
 
 Data lives in `F:/queryproof-data` (about 45 GB). To rebuild it, put `train.zip` and `dev.zip` in its `downloads` folder, then run `training.prepare_data` and `training.build_bundle`.
 
-## Phase 2 evidence so far
+## Phase 2 evidence
 
 Schema text, prompts, model client, `evaluation/run_eval.py` and `evaluation/stats.py` are done.
 
 - All 80 real schemas format in about 1 second, and SQLite accepts each one as valid SQL.
 - Harness check on the first validation split (721 questions) with a fake model that was wrong on every fourth question: expected 74.8960%, measured 74.8960% on both metrics. No question was misjudged and no prompt contained its gold SQL. The fake results were deleted.
 
-Not verified: a real model server, token counts from a real tokenizer, and Linux. No accuracy has been measured.
+**Base model: Qwen3.5-2B** (8-bit GGUF, served by llama.cpp b13683 on the laptop).
+
+| Run (files in `results/`) | Official | Strict | Valid SQL |
+|---|---|---|---|
+| Validation, Qwen2.5-Coder-1.5B | 27.3% (23.8 to 30.8) | 24.3% | 47.0% |
+| Validation, Qwen3.5-2B | 36.8% (32.9 to 40.6) | 34.3% | 68.5% |
+| Validation, Qwen3.5-2B without hints | 33.1% (29.5 to 36.8) | 30.5% | 75.0% |
+| **Test, Qwen3.5-2B** | **2.6% (1.2 to 4.0)** | 2.4% | 49.2% |
+
+- Qwen3.5-2B beats the Coder model by 9.4 points (95% CI 5.3 to 13.6, p < 0.0001).
+- Asking the model to keep backticks changed nothing measurable: +0.3 points for Qwen3.5 (p = 0.86), -0.8 for Coder (p = 0.64). The line stays.
+- Repeating a parallel run changed the verdict on 9 of 604 questions (36.8% and 36.6%). With one request at a time and prompt reuse off, 41 of 41 replies were identical. The test run used those settings.
+- 50 failures are categorised in `results/failures-val-qwen3.5-2b-base.md`.
+- The low test score was checked for bugs: separate code agreed on all 120 predictions it rescored. Four wrong answers were read for this check, and nothing was changed because of them.
+
+Not verified: training Qwen3.5 on Kaggle T4 GPUs. The pinned TRL, Transformers, vLLM and llama.cpp converter all list support for it.
 
 ## Decisions
 
@@ -70,8 +85,11 @@ Not verified: a real model server, token counts from a real tokenizer, and Linux
 | 2026-12-24 | Column notes come from BIRD's `database_description` files, not `train_column_meaning.json` | The files exist for training and test databases, so both get the same format |
 | 2026-12-24 | Query timeout in evaluation is 60 s, not BIRD's 30 s | The slowest gold query takes 16 s under load, and scores should not depend on load |
 | 2026-12-24 | `results/*.json` stores SQL and scores but not full replies | Replies stay in `cache/replies.sqlite` in the data directory |
+| 2026-12-24 | Base model is Qwen3.5-2B, not the default Qwen2.5-Coder-1.5B | More accurate and faster on validation. Fall back to Coder if training or conversion fails in Phase 4 |
 
 ## Known issues
+
+- **The test set is far harder than the training and validation data.** Median question length is 346 characters against 77, gold SQL 304 against 164, 30% of gold queries use a CTE against none, and 460 of 500 questions are labelled challenging. Training on BIRD train may barely move this score, and small gains will be hard to detect. Suggested fix: add `birdsql/bird_sql_dev_20251106` (1,534 questions, same 11 databases, standard BIRD style) as a second test set and report both. If added, say in the report that this was decided after seeing the 2.6% baseline.
 
 - Half the validation questions have schemas under 5,023 characters, against 7,712 in test. The range now matches (up to 15,042 and 15,582), so check results on large schemas separately.
 - Confidence intervals treat questions as independent, which understates uncertainty for new databases.

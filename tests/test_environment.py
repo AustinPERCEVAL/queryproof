@@ -7,23 +7,13 @@ from contextlib import closing
 import pytest
 
 
-@pytest.fixture
-def database(tmp_path):
-    path = tmp_path / "shop.sqlite"
-    with closing(sqlite3.connect(path)) as connection:
-        connection.execute("CREATE TABLE item (name TEXT)")
-        connection.execute("INSERT INTO item VALUES ('lamp')")
-        connection.commit()
-    return path
-
-
 def test_package_is_installed():
     assert importlib.import_module("queryproof").__doc__
 
 
 def test_read_only_connection_reads_but_cannot_write(database):
     with closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True)) as connection:
-        assert connection.execute("SELECT name FROM item").fetchall() == [("lamp",)]
+        assert connection.execute("SELECT name FROM item").fetchone() == ("lamp",)
         with pytest.raises(sqlite3.OperationalError, match="readonly"):
             connection.execute("DELETE FROM item")
 

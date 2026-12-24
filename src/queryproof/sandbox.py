@@ -12,6 +12,8 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -122,6 +124,25 @@ class Sandbox:
         finally:
             timer.cancel()
         return reply
+
+
+def run_many(queries: Iterable[tuple[Path, str]], workers: int = 4, **limits) -> Iterator[Result]:
+    """Run (database, sql) pairs in parallel and yield results in order."""
+    local, sandboxes = threading.local(), []
+
+    def run(query):
+        if not hasattr(local, "sandbox"):
+            local.sandbox = Sandbox(**limits)
+            sandboxes.append(local.sandbox)
+        return local.sandbox.run(*query)
+
+    pool = ThreadPoolExecutor(workers)
+    try:
+        yield from pool.map(run, queries)
+    finally:
+        pool.shutdown(cancel_futures=True)
+        for sandbox in sandboxes:
+            sandbox.close()
 
 
 def _rejection(sql: str) -> str | None:

@@ -79,7 +79,7 @@ You are the lead ML engineer on this project. Build it phase by phase from this 
 
 1. **Never invent results.** Every number in the README, the report and the UI must come from a file in `results/` produced by a script in this repository. Until a number exists, write `not measured`.
 2. **Report negative results.** If GRPO does not help, say so and analyse why.
-3. **Mini-Dev is the test set.** Never train on it, tune prompts on it, select checkpoints with it or set thresholds with it. All decisions use the validation split. Record every full Mini-Dev run in `results/test_runs.md`.
+3. **Mini-Dev and the standard BIRD dev set are the test sets.** Never train on them, tune prompts on them, select checkpoints with them or set thresholds with them. All decisions use the validation split. Record every full run in `results/test_runs.md`.
 4. **One shared implementation** of prompt building, SQL extraction, execution and result comparison, imported by training, evaluation and serving.
 5. **Check current documentation before using a library API.** TRL, Transformers and vLLM change quickly. Do not write their arguments from memory.
 6. **Pilot before every long run.** Measure seconds per step and peak memory, then project the total time.
@@ -111,6 +111,7 @@ You are the lead ML engineer on this project. Build it phase by phase from this 
 | Train and validation questions | `birdsql/bird23-train-filtered` on Hugging Face | 6,601 examples, plus `train_column_meaning.json` |
 | Train databases | `https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip` | 8.9 GB compressed, much larger extracted |
 | Test questions | `birdsql/bird_mini_dev`, split `mini_dev_sqlite` | 500 examples, corrected October 2026 release |
+| Second test set | `birdsql/bird_sql_dev_20251106` | 1,534 examples in standard BIRD style, 1,532 usable. Added after the Phase 2 baseline showed how hard Mini-Dev is |
 | Test databases | `https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip` | 346 MB, contains the SQLite dev databases. Five are outdated for the 2026 annotations, so `training/prepare_data.py` replaces them from the maintainers' images |
 
 All BIRD data is CC BY-SA 4.0. Add attribution and state the licence of derived data.
@@ -309,7 +310,7 @@ Web page, in plain HTML, CSS and JavaScript served by FastAPI:
 
 ### Phase 10: Final evaluation
 
-Freeze code, prompts, model and thresholds, then tag the commit. Run Mini-Dev once per row:
+Freeze code, prompts, model and thresholds, then tag the commit. Run both test sets once per row and report them in separate tables:
 
 | # | System | EX official | EX strict | 95% CI | p95 latency | Cost per 1,000 |
 |---|---|---|---|---|---|---|

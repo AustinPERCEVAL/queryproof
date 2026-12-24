@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** ask the user whether to add the standard BIRD dev set as a second test set (see Known issues). Then Phase 3, schema selection.
+**Next action:** Phase 3, schema selection. Use only validation for decisions.
 
 ## Phases
 
@@ -35,7 +35,8 @@ Measured once on the laptop: about 1.7 ms per small query after the worker start
 |---|---|---|
 | Train | 5,972 | 54 |
 | Validation | 604 | 15 |
-| Test (Mini-Dev, 2026 release) | 500 | 11 |
+| Dev, second test set (standard BIRD dev, 2025-11-06) | 1,532 | 11 |
+| Test (Mini-Dev, 2026 release) | 500 | 11, same as dev |
 
 - 25 of 6,601 training questions were dropped, all because the gold result exceeds the sandbox size limit. None failed, timed out or came back empty.
 - No database is shared between splits. No train or validation question reaches 0.8 word overlap (Jaccard) with a test question. This does not rule out paraphrases.
@@ -60,12 +61,14 @@ Schema text, prompts, model client, `evaluation/run_eval.py` and `evaluation/sta
 | Validation, Qwen2.5-Coder-1.5B | 27.3% (23.8 to 30.8) | 24.3% | 47.0% |
 | Validation, Qwen3.5-2B | 36.8% (32.9 to 40.6) | 34.3% | 68.5% |
 | Validation, Qwen3.5-2B without hints | 33.1% (29.5 to 36.8) | 30.5% | 75.0% |
+| **Dev, Qwen3.5-2B** | **29.0% (26.8 to 31.3)** | 25.9% | 60.2% |
 | **Test, Qwen3.5-2B** | **2.6% (1.2 to 4.0)** | 2.4% | 49.2% |
 
 - Qwen3.5-2B beats the Coder model by 9.4 points (95% CI 5.3 to 13.6, p < 0.0001).
 - Asking the model to keep backticks changed nothing measurable: +0.3 points for Qwen3.5 (p = 0.86), -0.8 for Coder (p = 0.64). The line stays.
 - Repeating a parallel run changed the verdict on 9 of 604 questions (36.8% and 36.6%). With one request at a time and prompt reuse off, 41 of 41 replies were identical. The test run used those settings.
 - 50 failures are categorised in `results/failures-val-qwen3.5-2b-base.md`.
+- For context, BIRD reports 36.7% for Llama-3.1-8B and 49.2% for Qwen2.5-Coder-7B on this dev release, with a different prompt and on all 1,534 questions. Separate code agreed on all 132 dev predictions it rescored.
 - The low test score was checked for bugs: separate code agreed on all 120 predictions it rescored. Four wrong answers were read for this check, and nothing was changed because of them.
 
 Not verified: training Qwen3.5 on Kaggle T4 GPUs. The pinned TRL, Transformers, vLLM and llama.cpp converter all list support for it.
@@ -86,10 +89,15 @@ Not verified: training Qwen3.5 on Kaggle T4 GPUs. The pinned TRL, Transformers, 
 | 2026-12-24 | Query timeout in evaluation is 60 s, not BIRD's 30 s | The slowest gold query takes 16 s under load, and scores should not depend on load |
 | 2026-12-24 | `results/*.json` stores SQL and scores but not full replies | Replies stay in `cache/replies.sqlite` in the data directory |
 | 2026-12-24 | Base model is Qwen3.5-2B, not the default Qwen2.5-Coder-1.5B | More accurate and faster on validation. Fall back to Coder if training or conversion fails in Phase 4 |
+| 2026-12-24 | Standard BIRD dev set added as a second test set; both scores are always reported | Decided after seeing 2.6% on Mini-Dev, which leaves little room to measure progress. Must be disclosed in the report |
+| 2026-12-24 | `dev_databases` is `dev.zip` as published; `test_databases` has the 2026 updates | Dev gold answers fit the original files: with the updated ones, 6 come back empty and 84 change |
+| 2026-12-24 | Two dev questions are left out | Gold query 1131 runs over 60 s, and 384 returns too many rows |
+| 2026-12-24 | One 60 s limit for data preparation and evaluation | With 30 s, a busy PC silently dropped 7 training questions. The 60 s rebuild restored an identical file |
 
 ## Known issues
 
-- **The test set is far harder than the training and validation data.** Median question length is 346 characters against 77, gold SQL 304 against 164, 30% of gold queries use a CTE against none, and 460 of 500 questions are labelled challenging. Training on BIRD train may barely move this score, and small gains will be hard to detect. Suggested fix: add `birdsql/bird_sql_dev_20251106` (1,534 questions, same 11 databases, standard BIRD style) as a second test set and report both. If added, say in the report that this was decided after seeing the 2.6% baseline.
+- **The Mini-Dev test set is far harder than the training and validation data.** Median question length is 346 characters against 77, gold SQL 304 against 164, 30% of gold queries use a CTE against none, and 460 of 500 questions are labelled challenging. Training may barely move this score, so the standard dev set (median question 80 characters, SQL 158) was added as a second test. The two sets share 11 databases and 11 question texts, so they are not independent.
+- In the dev baseline, 455 of 609 failed or rejected queries name a column that does not exist, and accuracy is about 2% on `financial` and `california_schools`. This is test data: do not tune on it.
 
 - Half the validation questions have schemas under 5,023 characters, against 7,712 in test. The range now matches (up to 15,042 and 15,582), so check results on large schemas separately.
 - Confidence intervals treat questions as independent, which understates uncertainty for new databases.

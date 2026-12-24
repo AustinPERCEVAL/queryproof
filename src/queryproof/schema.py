@@ -4,10 +4,12 @@ import csv
 import io
 import re
 import sqlite3
+from collections.abc import Mapping
 from contextlib import closing
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from types import MappingProxyType
 
 MAX_DESCRIPTION_CHARS = 300
 MAX_EXAMPLES = 3
@@ -75,11 +77,15 @@ def load_schema(database: Path) -> tuple[Table, ...]:
     return tuple(tables)
 
 
-def format_schema(tables: tuple[Table, ...]) -> str:
-    return "\n\n".join(_format_table(table) for table in tables)
+def format_schema(
+    tables: tuple[Table, ...],
+    matches: Mapping[tuple[str, str], tuple[str, ...]] = MappingProxyType({}),
+) -> str:
+    """Write the schema. `matches` maps (table, column) to stored values the question mentions."""
+    return "\n\n".join(_format_table(table, matches) for table in tables)
 
 
-def _format_table(table: Table) -> str:
+def _format_table(table: Table, matches: Mapping[tuple[str, str], tuple[str, ...]]) -> str:
     keys = [column.name for column in table.columns if column.primary_key]
     lines = []
     for column in table.columns:
@@ -87,7 +93,9 @@ def _format_table(table: Table) -> str:
         if keys == [column.name]:
             line += " PRIMARY KEY"
         notes = [column.description] if column.description else []
-        if column.examples:
+        if found := matches.get((table.name, column.name)):
+            notes.append("matches " + ", ".join(f"'{value}'" for value in found))
+        elif column.examples:
             notes.append("e.g. " + ", ".join(f"'{value}'" for value in column.examples))
         lines.append((line, "; ".join(notes)))
     if len(keys) > 1:

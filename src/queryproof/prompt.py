@@ -1,6 +1,13 @@
 """Build model prompts and read SQL back out of model replies."""
 
 import re
+from pathlib import Path
+
+from queryproof.linking import find_values, select_schema
+from queryproof.schema import format_schema, load_schema
+
+# Frozen after Phase 3: changing anything here or in schema.py means training again.
+MAX_SCHEMA_CHARS = 10_000
 
 SYSTEM = (
     "You translate questions into SQLite queries. Use only the tables and columns in the schema. "
@@ -23,6 +30,21 @@ def build_messages(schema: str, question: str, evidence: str = "") -> list[dict[
         "Think briefly, then give one SELECT query in a ```sql block."
     )
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+
+
+def build_prompt(
+    database: Path,
+    question: str,
+    evidence: str = "",
+    *,
+    max_schema_chars: int = MAX_SCHEMA_CHARS,
+    link_values: bool = True,
+) -> list[dict[str, str]]:
+    """Build the messages for a question about a database."""
+    text = f"{question}\n{evidence}"
+    matches = find_values(database, text) if link_values else {}
+    tables = select_schema(load_schema(database), text, matches, max_schema_chars)
+    return build_messages(format_schema(tables, matches), question, evidence)
 
 
 def extract_sql(reply: str) -> str | None:

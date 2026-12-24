@@ -10,6 +10,7 @@ import json
 import zipfile
 from pathlib import Path
 
+from queryproof.linking import build_value_index
 from training.prepare_data import (
     MANIFEST,
     MAX_BUNDLED_DATABASE_BYTES,
@@ -38,6 +39,7 @@ def build_bundle(data_dir: Path, bundle: Path, max_bytes: int = MAX_BUNDLED_DATA
             archive.write(questions, f"questions/{split}.jsonl")
             questions.unlink()
         for db_id in sorted(included):
+            build_value_index(database_path(databases, db_id))
             for path in sorted((databases / db_id).rglob("*")):
                 if path.is_file():
                     archive.write(path, f"train_databases/{path.relative_to(databases).as_posix()}")

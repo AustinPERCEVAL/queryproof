@@ -24,9 +24,8 @@ from pathlib import Path
 from evaluation.stats import accuracy_interval
 from queryproof.compare import is_ordered, official_match, strict_match
 from queryproof.llm import Completion, PromptTooLongError, complete
-from queryproof.prompt import build_messages, extract_sql
+from queryproof.prompt import MAX_SCHEMA_CHARS, build_prompt, extract_sql
 from queryproof.sandbox import BENCHMARK_TIMEOUT, Result, run_many
-from queryproof.schema import format_schema, load_schema
 
 ROOT = Path(__file__).parent.parent
 DATABASES = {
@@ -157,6 +156,8 @@ def evaluate(
     server: dict,
     *,
     evidence: bool = True,
+    max_schema_chars: int = MAX_SCHEMA_CHARS,
+    link_values: bool = True,
     limit: int | None = None,
     workers: int = 4,
     fresh: bool = False,
@@ -165,10 +166,12 @@ def evaluate(
     rows = [json.loads(line) for line in text.splitlines()][:limit]
     databases = data_dir / DATABASES[split]
     prompts = {
-        row["question_id"]: build_messages(
-            format_schema(load_schema(databases / row["db_id"] / f"{row['db_id']}.sqlite")),
+        row["question_id"]: build_prompt(
+            databases / row["db_id"] / f"{row['db_id']}.sqlite",
             row["question"],
             row["evidence"] if evidence else "",
+            max_schema_chars=max_schema_chars,
+            link_values=link_values,
         )
         for row in rows
     }
@@ -196,6 +199,8 @@ def main() -> None:
     parser.add_argument("--model", required=True, help="model name on the server")
     parser.add_argument("--revision", required=True, help="exact weights: commit or file hash")
     parser.add_argument("--no-evidence", action="store_true", help="leave out BIRD's hints")
+    parser.add_argument("--max-schema-chars", type=int, default=MAX_SCHEMA_CHARS)
+    parser.add_argument("--no-values", action="store_true", help="skip value matching")
     parser.add_argument("--max-tokens", type=int, default=1024)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=0)
@@ -222,6 +227,8 @@ def main() -> None:
     settings = server | {
         "split": args.split,
         "evidence": not args.no_evidence,
+        "max_schema_chars": args.max_schema_chars,
+        "link_values": not args.no_values,
         "limit": args.limit,
         "workers": args.workers,
         "query_timeout": BENCHMARK_TIMEOUT,
@@ -234,6 +241,8 @@ def main() -> None:
         args.split,
         server,
         evidence=settings["evidence"],
+        max_schema_chars=args.max_schema_chars,
+        link_values=settings["link_values"],
         limit=args.limit,
         workers=args.workers,
         fresh=args.fresh,

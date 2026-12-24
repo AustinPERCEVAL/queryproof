@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** run Phase 4 on Kaggle. The pilot is written but has not run: it waits for the user to sign in with `F:/queryproof-data/venv-kaggle/Scripts/kaggle.exe auth login` and to have a phone-verified account. Then run `uv run python -m kaggle_jobs.push pilot --data-dir F:/queryproof-data --kaggle F:/queryproof-data/venv-kaggle/Scripts/kaggle.exe`. It uploads the code and examples to private datasets and times Qwen3.5-2B (with and without the Hub kernels, batch 4 and 8) and Qwen2.5-Coder-1.5B on 64 random examples each. Choose the setup from `pilot.json` before any full run.
+**Next action:** run Phase 4 on Kaggle. The user is signed in and the private datasets are uploaded. The pilot failed twice on 2026-12-24 while installing packages: Kaggle gave it no internet and charged no GPU time, most likely because the account's phone number is not verified. No timings exist yet. Once it is verified, run `uv run python -m kaggle_jobs.push pilot --data-dir F:/queryproof-data --kaggle F:/queryproof-data/venv-kaggle/Scripts/kaggle.exe`. It uploads the code and examples to private datasets and times Qwen3.5-2B (with and without the Hub kernels, batch 4 and 8) and Qwen2.5-Coder-1.5B on 64 random examples each. Choose the setup from `pilot.json` before any full run.
 
 ## Phases
 

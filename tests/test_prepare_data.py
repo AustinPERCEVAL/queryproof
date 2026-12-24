@@ -39,12 +39,17 @@ def test_refuses_paths_that_leave_the_target(name):
         prepare_data.database_entry(name)
 
 
-def test_split_holds_out_whole_databases_and_is_repeatable():
-    rows = [{"db_id": f"db{i % 20}", "question_id": i} for i in range(200)]
-    train, validation = prepare_data.split_by_database(rows, 0.1, seed=1)
-    assert len(validation) == 20
-    assert not {r["db_id"] for r in train} & {r["db_id"] for r in validation}
-    assert prepare_data.split_by_database(rows, 0.1, seed=1) == (train, validation)
+def test_split_holds_out_whole_databases_of_every_size_and_is_repeatable():
+    rows = [{"db_id": f"db{i % 31}", "question_id": i} for i in range(155)]
+    rows += [{"db_id": "db30", "question_id": i} for i in range(1000, 1300)]
+    sizes = {f"db{i}": i for i in range(31) if i != 5}  # db5 is too big to hold out.
+    train, validation = prepare_data.split_by_database(rows, sizes, 0.4, seed=1)
+    held_out = {row["db_id"] for row in validation}
+    assert not {row["db_id"] for row in train} & held_out
+    assert len(train) + len(validation) == len(rows)
+    assert {min(int(db_id[2:]) // 11, 2) for db_id in held_out} == {0, 1, 2}
+    assert not held_out & {"db5", "db30"}  # db30 would dominate its group.
+    assert prepare_data.split_by_database(rows, sizes, 0.4, seed=1) == (train, validation)
 
 
 def test_gold_problems_flags_failed_and_empty_queries(database):

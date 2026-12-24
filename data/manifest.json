@@ -26,28 +26,28 @@
   },
   "seed": 20261224,
   "train": {
-    "questions": 5855,
+    "questions": 5972,
     "databases": [
       "address",
       "airline",
-      "app_store",
       "authors",
+      "beer_factory",
       "bike_share_1",
-      "book_publishing_company",
       "books",
       "car_retails",
+      "cars",
       "chicago_crime",
-      "citeseer",
       "codebase_comments",
       "coinmarketcap",
-      "college_completion",
-      "cookbook",
-      "craftbeer",
+      "computer_student",
+      "cs_semester",
       "disney",
       "donor",
       "european_football_1",
       "food_inspection",
+      "food_inspection_2",
       "hockey",
+      "human_resources",
       "ice_hockey_draft",
       "image_and_language",
       "language_corpus",
@@ -55,7 +55,6 @@
       "mental_health_survey",
       "menu",
       "mondial_geo",
-      "movie",
       "movie_3",
       "movie_platform",
       "movielens",
@@ -67,21 +66,17 @@
       "regional_sales",
       "restaurant",
       "retail_complains",
-      "retail_world",
       "retails",
       "sales",
       "sales_in_weather",
       "shakespeare",
       "shipping",
-      "shooting",
       "simpson_episodes",
       "soccer_2016",
       "social_media",
-      "software_company",
       "student_loan",
-      "superstore",
       "synthea",
-      "trains",
+      "talkingdata",
       "university",
       "video_games",
       "works_cycles",
@@ -90,18 +85,23 @@
     ]
   },
   "validation": {
-    "questions": 721,
+    "questions": 604,
     "databases": [
-      "beer_factory",
-      "cars",
-      "computer_student",
-      "cs_semester",
-      "food_inspection_2",
+      "app_store",
+      "book_publishing_company",
+      "citeseer",
+      "college_completion",
+      "cookbook",
+      "craftbeer",
       "genes",
-      "human_resources",
       "law_episode",
+      "movie",
       "music_tracker",
-      "talkingdata"
+      "retail_world",
+      "shooting",
+      "software_company",
+      "superstore",
+      "trains"
     ]
   },
   "test": {
@@ -150,8 +150,8 @@
   "unusable_test_gold": {},
   "near_duplicates_of_test": [],
   "kaggle_bundle": {
-    "bytes": 1604866913,
-    "sha256": "3f69efbbdfe53eb096e82306ee741894cf1f740d483998b53482fd6e6d015972",
+    "bytes": 1604866757,
+    "sha256": "43d691a29638947e62e1f21a7b1d1db065d83631d0360ed437840d4f377607a6",
     "max_database_bytes": 1100000000,
     "excluded_databases": [
       "bike_share_1",
@@ -167,11 +167,11 @@
     "questions": {
       "train": {
         "kept": 5271,
-        "removed": 584
+        "removed": 701
       },
       "validation": {
         "kept": 604,
-        "removed": 117
+        "removed": 0
       }
     }
   }

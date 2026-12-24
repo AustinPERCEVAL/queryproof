@@ -10,12 +10,17 @@ import json
 import zipfile
 from pathlib import Path
 
-from training.prepare_data import MANIFEST, database_path, read_jsonl, sha256, write_jsonl
+from training.prepare_data import (
+    MANIFEST,
+    MAX_BUNDLED_DATABASE_BYTES,
+    database_path,
+    read_jsonl,
+    sha256,
+    write_jsonl,
+)
 
-MAX_DATABASE_BYTES = 1_100_000_000
 
-
-def build_bundle(data_dir: Path, bundle: Path, max_bytes: int = MAX_DATABASE_BYTES) -> dict:
+def build_bundle(data_dir: Path, bundle: Path, max_bytes: int = MAX_BUNDLED_DATABASE_BYTES) -> dict:
     """Write the bundle and describe it. Never includes the test set."""
     databases = data_dir / "train_databases"
     excluded, counts = set(), {}

@@ -19,6 +19,7 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 
 from queryproof.sandbox import run_many
+from queryproof.schema import format_schema, load_schema
 
 ARCHIVES = {
     "train": "https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip",
@@ -71,6 +72,7 @@ MANIFEST = Path(__file__).parent.parent / "data" / "manifest.json"
 SEED = 20261224
 VALIDATION_SHARE = 0.10
 NEAR_DUPLICATE_JACCARD = 0.8
+MAX_BUNDLED_DATABASE_BYTES = 1_100_000_000
 
 
 def sha256(path: Path) -> str:
@@ -170,17 +172,27 @@ def gold_problems(rows: list[dict], databases: Path, workers: int) -> list[str |
     ]
 
 
-def split_by_database(rows: list[dict], share: float, seed: int) -> tuple[list[dict], list[dict]]:
-    """Hold out whole databases until they contain at least `share` of the rows."""
+def split_by_database(
+    rows: list[dict], schema_sizes: dict[str, int], share: float, seed: int
+) -> tuple[list[dict], list[dict]]:
+    """Hold out whole databases with small, medium and large schemas alike.
+
+    Only databases in `schema_sizes` can be held out. Each third of them, by schema size, gives
+    up about `share` of its questions. Databases holding more than a third of that amount are
+    skipped, so every group supplies at least three and none dominates validation.
+    """
     counts = Counter(row["db_id"] for row in rows)
-    db_ids = sorted(counts)
-    random.Random(seed).shuffle(db_ids)  # noqa: S311 - reproducibility, not security
-    held_out, size = set(), 0
-    for db_id in db_ids:
-        if size >= share * len(rows):
-            break
-        held_out.add(db_id)
-        size += counts[db_id]
+    db_ids = sorted(counts.keys() & schema_sizes, key=lambda db_id: (schema_sizes[db_id], db_id))
+    generator = random.Random(seed)  # noqa: S311 - reproducibility, not security
+    held_out = set()
+    for third in range(3):
+        group = db_ids[third * len(db_ids) // 3 : (third + 1) * len(db_ids) // 3]
+        generator.shuffle(group)
+        target, size = share * sum(counts[db_id] for db_id in group), 0
+        for db_id in group:
+            if size < target and counts[db_id] <= target / 3:
+                held_out.add(db_id)
+                size += counts[db_id]
     train = [row for row in rows if row["db_id"] not in held_out]
     return train, [row for row in rows if row["db_id"] in held_out]
 
@@ -240,7 +252,17 @@ def main() -> None:
     ]
     problems = gold_problems(raw, args.data_dir / "train_databases", args.workers)
     usable = [row for row, problem in zip(raw, problems, strict=True) if problem is None]
-    train, validation = split_by_database(usable, VALIDATION_SHARE, SEED)
+    # Databases too big for the GPU bundle stay in training, so validation is the same everywhere.
+    paths = {
+        row["db_id"]: database_path(args.data_dir / "train_databases", row["db_id"])
+        for row in usable
+    }
+    schema_sizes = {
+        db_id: len(format_schema(load_schema(path)))
+        for db_id, path in paths.items()
+        if path.stat().st_size <= MAX_BUNDLED_DATABASE_BYTES
+    }
+    train, validation = split_by_database(usable, schema_sizes, VALIDATION_SHARE, SEED)
 
     split_databases = [{row["db_id"] for row in rows} for rows in (train, validation, test)]
     if sum(map(len, split_databases)) != len(set.union(*split_databases)):

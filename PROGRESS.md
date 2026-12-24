@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** run Phase 4 on Kaggle. The user must create the account, verify a phone number and store an API token. Write the entry point in `kaggle/`, then time a 50-step pilot of `configs/sft-plan.yaml` with `USE_HUB_KERNELS` set to `NO` and `YES` before any full run.
+**Next action:** run Phase 4 on Kaggle. The pilot is written but has not run: it waits for the user to sign in with `F:/queryproof-data/venv-kaggle/Scripts/kaggle.exe auth login` and to have a phone-verified account. Then run `uv run python -m kaggle_jobs.push pilot --data-dir F:/queryproof-data --kaggle F:/queryproof-data/venv-kaggle/Scripts/kaggle.exe`. It uploads the code and examples to private datasets and times Qwen3.5-2B (with and without the Hub kernels, batch 4 and 8) and Qwen2.5-Coder-1.5B on 64 random examples each. Choose the setup from `pilot.json` before any full run.
 
 ## Phases
 

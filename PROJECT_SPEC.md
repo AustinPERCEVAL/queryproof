@@ -155,7 +155,7 @@ queryproof/
                    rewards.py, grpo.py, export.py
   evaluation/      run_eval.py, stats.py, calibration.py, safety.py, benchmark.py
   configs/         one YAML per experiment
-  kaggle/          thin entry points that call training/ and evaluation/
+  kaggle_jobs/     thin entry points that call training/ and evaluation/ on Kaggle
   tests/
   results/         committed JSON metrics and figures, no raw data
   docs/            report.md, model_card.md, architecture.md

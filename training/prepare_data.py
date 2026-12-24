@@ -18,7 +18,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
-from queryproof.sandbox import run_many
+from queryproof.sandbox import BENCHMARK_TIMEOUT, run_many
 from queryproof.schema import format_schema, load_schema
 
 ARCHIVES = {
@@ -174,7 +174,7 @@ def gold_problems(rows: list[dict], databases: Path, workers: int) -> list[str |
         ("empty result" if not result.rows else None)
         if result.status == "ok"
         else f"{result.status}: {result.message}"
-        for result in run_many(queries, workers)
+        for result in run_many(queries, workers, timeout=BENCHMARK_TIMEOUT)
     ]
 
 

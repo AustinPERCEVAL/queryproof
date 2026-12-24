@@ -25,7 +25,7 @@ from evaluation.stats import accuracy_interval
 from queryproof.compare import is_ordered, official_match, strict_match
 from queryproof.llm import Completion, PromptTooLongError, complete
 from queryproof.prompt import build_messages, extract_sql
-from queryproof.sandbox import Result, run_many
+from queryproof.sandbox import BENCHMARK_TIMEOUT, Result, run_many
 from queryproof.schema import format_schema, load_schema
 
 ROOT = Path(__file__).parent.parent
@@ -34,8 +34,6 @@ DATABASES = {
     "dev": "dev_databases",  # Standard BIRD dev: a second test set, not for tuning.
     "test": "test_databases",
 }
-# BIRD allows 30 seconds, but some gold queries come close to that when the machine is busy.
-QUERY_TIMEOUT = 60.0
 
 
 def generate(
@@ -89,7 +87,7 @@ def score(rows: list[dict], replies: dict, databases: Path, workers: int) -> Ite
     for row, sql in zip(rows, predicted, strict=True):
         database = databases / row["db_id"] / f"{row['db_id']}.sqlite"
         queries += [(database, row["SQL"]), (database, sql or "")]
-    results = run_many(queries, workers, timeout=QUERY_TIMEOUT)
+    results = run_many(queries, workers, timeout=BENCHMARK_TIMEOUT)
     for row, sql in zip(rows, predicted, strict=True):
         gold, result, reply = next(results), next(results), replies[row["question_id"]]
         if gold.status != "ok":
@@ -226,7 +224,7 @@ def main() -> None:
         "evidence": not args.no_evidence,
         "limit": args.limit,
         "workers": args.workers,
-        "query_timeout": QUERY_TIMEOUT,
+        "query_timeout": BENCHMARK_TIMEOUT,
         "started": datetime.now(UTC).isoformat(timespec="seconds"),
         "commit": git("rev-parse", "HEAD"),
         "uncommitted_changes": bool(git("status", "--porcelain")),

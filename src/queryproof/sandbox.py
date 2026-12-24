@@ -26,6 +26,8 @@ Status = Literal["ok", "rejected", "error", "timeout", "too_large"]
 
 KILL_GRACE_SECONDS = 1.0
 WORKER_START_SECONDS = 60.0
+# BIRD allows 30 seconds, but some gold queries come close to that when the machine is busy.
+BENCHMARK_TIMEOUT = 60.0
 MAX_HEAP_BYTES = 512 * 1024 * 1024
 
 ALLOWED_ACTIONS = {

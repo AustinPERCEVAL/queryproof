@@ -30,7 +30,7 @@
   },
   "seed": 20261224,
   "train": {
-    "questions": 5965,
+    "questions": 5972,
     "databases": [
       "address",
       "airline",
@@ -163,27 +163,20 @@
     "train-6283": "too_large: Result exceeds the size limit",
     "train-6303": "too_large: Result exceeds the size limit",
     "train-6322": "too_large: Result exceeds the size limit",
-    "train-6410": "timeout: Query exceeded 30 seconds",
-    "train-6411": "timeout: Query exceeded 30 seconds",
-    "train-6412": "timeout: Query exceeded 30 seconds",
-    "train-6430": "timeout: Query exceeded 30 seconds",
-    "train-6436": "timeout: Query exceeded 30 seconds",
     "train-6443": "too_large: Result exceeds the size limit",
-    "train-6451": "timeout: Query exceeded 30 seconds",
-    "train-6459": "timeout: Query exceeded 30 seconds",
     "train-6463": "too_large: Result exceeds the size limit",
     "train-6464": "too_large: Result exceeds the size limit"
   },
   "dropped_from_dev": {
     "384": "too_large: Result exceeds the size limit",
-    "1131": "timeout: Query exceeded 30 seconds"
+    "1131": "timeout: Query exceeded 60 seconds"
   },
   "unusable_test_gold": {},
   "near_duplicates_of_dev": [],
   "near_duplicates_of_test": [],
   "kaggle_bundle": {
-    "bytes": 1604866182,
-    "sha256": "75b80208b622c2e525420e7ae3fb6c85891b2bf0e0d6a7d92732d18234d90011",
+    "bytes": 1604866757,
+    "sha256": "aaddb587925ec452e3a17daf3d4d34623317fbbc8366e2e5f358ba51ecae5a7a",
     "max_database_bytes": 1100000000,
     "excluded_databases": [
       "bike_share_1",
@@ -198,7 +191,7 @@
     ],
     "questions": {
       "train": {
-        "kept": 5264,
+        "kept": 5271,
         "removed": 701
       },
       "validation": {

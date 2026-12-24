@@ -4,6 +4,7 @@ import re
 
 SYSTEM = (
     "You translate questions into SQLite queries. Use only the tables and columns in the schema. "
+    "Copy names exactly, and keep the backticks around names that have them. "
     "Return exactly the columns the question asks for, in the order it asks for them."
 )
 

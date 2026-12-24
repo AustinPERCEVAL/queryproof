@@ -151,7 +151,8 @@ queryproof/
     charts.py      chart choice from result types
     api.py         FastAPI app and static page
   web/             index.html, app.js, styles.css
-  training/        prepare_data.py, sft.py, rewards.py, grpo.py, export.py
+  training/        prepare_data.py, build_bundle.py, targets.py, build_sft_data.py, sft.py,
+                   rewards.py, grpo.py, export.py
   evaluation/      run_eval.py, stats.py, calibration.py, safety.py, benchmark.py
   configs/         one YAML per experiment
   kaggle/          thin entry points that call training/ and evaluation/

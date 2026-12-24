@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** Phase 4, supervised fine-tuning. Overfit 32 examples with a 0.5B to 0.8B model on the laptop first. The real run needs the user's Kaggle account and API token.
+**Next action:** run Phase 4 on Kaggle. The user must create the account, verify a phone number and store an API token. Write the entry point in `kaggle/`, then time a 50-step pilot of `configs/sft-plan.yaml` with `USE_HUB_KERNELS` set to `NO` and `YES` before any full run.
 
 ## Phases
 
@@ -8,7 +8,7 @@
 - [x] 1. Sandbox, comparison and data
 - [x] 2. Baseline and evaluation harness
 - [x] 3. Schema selection (gate passed; no accuracy gain before training)
-- [ ] 4. Supervised fine-tuning
+- [ ] 4. Supervised fine-tuning (code done, laptop overfit test passed; real training not started, gate not passed)
 - [ ] 5. Reinforcement learning with GRPO
 - [ ] 6. The agent
 - [ ] 7. Export and local serving
@@ -91,6 +91,21 @@ Accuracy on validation, untrained Qwen3.5-2B, official metric:
 - Value matching finds 565 of 623 exact text filters from the gold queries with hints and 489 without, in about 7 ms per question.
 - Compare trained models with `results/val-frozen-base.json`. The dev and test baselines used the Phase 2 format, so Phase 10 must rerun them.
 
+## Phase 4 evidence so far
+
+The training examples (`F:/queryproof-data/sft/train.jsonl`, 5,972) hold the serving prompt and two versions of the reply: a rule-based plan followed by SQL, or SQL only. The harness reads the exact gold SQL back from every one, and no example uses a validation, dev or test database. With the plan, examples have a median of 2,153 tokens and at most 4,993.
+
+**Laptop overfit test** (Qwen3.5-0.8B, 32 short examples from 16 databases, 15 epochs, 20 minutes, 1.7 GiB peak):
+
+- Loss fell from 1.23 to about 0.001, with 100% token accuracy at the end.
+- After merging, conversion to 8-bit GGUF and serving with llama.cpp, 31 of 32 replies matched the target word for word and 31 of 32 results were correct. The miss is one wrong table name; its cause was not investigated.
+- Prompt token IDs were identical in training and serving for all 32.
+- Training resumed from a step-80 checkpoint and finished.
+
+This shows the code works, including for the Qwen3.5 architecture. It says nothing about accuracy on new questions.
+
+Not verified: anything on Kaggle or T4 GPUs, including fp16, speed and memory.
+
 ## Decisions
 
 | Date | Decision | Reason |
@@ -114,8 +129,12 @@ Accuracy on validation, untrained Qwen3.5-2B, official metric:
 | 2026-12-24 | Prompt format frozen: value matching on, schemas trimmed to 10,000 characters | Best measured balance of recall and length. Changing `prompt.py`, `schema.py` or `linking.py` now means training again |
 | 2026-12-24 | Value matching kept without a significant gain | It is cheap, and a trained model may learn to use it. Repeat the ablation after Phase 4 and remove it if it still does nothing |
 | 2026-12-24 | Gold columns are read from SQLite's authorizer, not sqlglot | SQLite resolves aliases and subqueries itself |
+| 2026-12-24 | Training code does not use Transformers' Hub kernels by default | They download and run extra code, and crash on Windows because Triton is missing. Without them Qwen3.5's linear attention is slow |
 
 ## Known issues
+
+- **Training Qwen3.5 may be too slow.** Without the Hub kernels, the laptop took about 2.4 s per 700-token example with the 0.8B model. The pilot on Kaggle decides between larger batches, the kernels on Linux, or falling back to Qwen2.5-Coder-1.5B.
+- Full-length examples need about 4.7 GB more than the laptop GPU has, even with the 0.8B model, so real training is not possible there.
 
 - **The Mini-Dev test set is far harder than the training and validation data.** Median question length is 346 characters against 77, gold SQL 304 against 164, 30% of gold queries use a CTE against none, and 460 of 500 questions are labelled challenging. Training may barely move this score, so the standard dev set (median question 80 characters, SQL 158) was added as a second test. The two sets share 11 databases and 11 question texts, so they are not independent.
 - In the dev baseline, 455 of 609 failed or rejected queries name a column that does not exist, and accuracy is about 2% on `financial` and `california_schools`. This is test data: do not tune on it.

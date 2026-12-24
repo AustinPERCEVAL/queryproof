@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** run Phase 4 on Kaggle. The user is signed in and the private datasets are uploaded. The pilot failed three times on 2026-12-24 while installing packages. A separate minimal job (`queryproof-access-check`) also got no internet and no GPU driver (two runs, the second after the user reported both switched on in the browser), although Kaggle has stored both settings as on. Confirmed cause: the settings page of the Kaggle account in use says "Your account is not verified". The user must verify a phone number there. No timings exist yet. Once that check passes, run `uv run python -m kaggle_jobs.push pilot --data-dir F:/queryproof-data --kaggle F:/queryproof-data/venv-kaggle/Scripts/kaggle.exe`. It uploads the code and examples to private datasets and times Qwen3.5-2B (with and without the Hub kernels, batch 4 and 8) and Qwen2.5-Coder-1.5B on 64 random examples each. Choose the setup from `pilot.json` before any full run.
+**Next action:** write the Kaggle job for the full Phase 4 training: `sft-plan` on one T4 and `sft-sql` on the other, both with `USE_HUB_KERNELS=YES`. Expect about 10 to 11 hours. Check Kaggle's session limit first, and make the job save its checkpoints and stop by itself before that limit, so a second session can resume.
 
 ## Phases
 
@@ -8,7 +8,7 @@
 - [x] 1. Sandbox, comparison and data
 - [x] 2. Baseline and evaluation harness
 - [x] 3. Schema selection (gate passed; no accuracy gain before training)
-- [ ] 4. Supervised fine-tuning (code done, laptop overfit test passed; real training not started, gate not passed)
+- [ ] 4. Supervised fine-tuning (code done, laptop overfit test and Kaggle pilot passed; real training not started, gate not passed)
 - [ ] 5. Reinforcement learning with GRPO
 - [ ] 6. The agent
 - [ ] 7. Export and local serving
@@ -104,7 +104,23 @@ The training examples (`F:/queryproof-data/sft/train.jsonl`, 5,972) hold the ser
 
 This shows the code works, including for the Qwen3.5 architecture. It says nothing about accuracy on new questions.
 
-Not verified: anything on Kaggle or T4 GPUs, including fp16, speed and memory.
+**Kaggle pilot** (2026-12-24, 64 examples, 4 steps per setup, one T4 each, fp16; `results/kaggle_pilot.json`):
+
+| Setup | Seconds per example after startup | Two epochs, estimated | Peak memory |
+|---|---|---|---|
+| Qwen3.5-2B, no kernels, batch 4 | 4.3 | 14 to 15 h | 9.3 GiB |
+| Qwen3.5-2B, no kernels, batch 8 | - | - | out of memory |
+| **Qwen3.5-2B, Hub kernels, batch 4** | **about 3.0** | **10 to 11 h** | 6.5 GiB |
+| Qwen3.5-2B, Hub kernels, batch 8 | 3.8 | 13 h | 11.3 GiB |
+| Qwen2.5-Coder-1.5B, batch 4 | 2.1 | 7 to 8 h | 5.6 GiB |
+
+- `samples_per_second` in the JSON includes startup. The first kernels run lost about 5 minutes to one-off setup, so its value there (0.123) is misleading. Its first step is estimated from the other steps.
+- The estimates rest on four steps each and are rough.
+- Losses with and without the kernels agree to within 0.0002, and no loss was NaN in fp16.
+- The pilot's longest example has 4,534 tokens and the training set's longest 4,993, so batch 4 should fit easily.
+- Kaggle charged 0.31 GPU hours for the pilot and the access checks. Two GPUs in one session are charged once.
+
+Not verified: a full run, resuming on Kaggle, and whether training improves accuracy.
 
 ## Decisions
 
@@ -130,10 +146,11 @@ Not verified: anything on Kaggle or T4 GPUs, including fp16, speed and memory.
 | 2026-12-24 | Value matching kept without a significant gain | It is cheap, and a trained model may learn to use it. Repeat the ablation after Phase 4 and remove it if it still does nothing |
 | 2026-12-24 | Gold columns are read from SQLite's authorizer, not sqlglot | SQLite resolves aliases and subqueries itself |
 | 2026-12-24 | Training code does not use Transformers' Hub kernels by default | They download and run extra code, and crash on Windows because Triton is missing. Without them Qwen3.5's linear attention is slow |
+| 2026-12-24 | Stay with Qwen3.5-2B, batch 4, and turn the Hub kernels on for Kaggle | Fastest Qwen setup, with the same losses. Both reply formats fit in one session on two GPUs. Coder is faster but was 9.4 points worse on validation |
 
 ## Known issues
 
-- **Training Qwen3.5 may be too slow.** Without the Hub kernels, the laptop took about 2.4 s per 700-token example with the 0.8B model. The pilot on Kaggle decides between larger batches, the kernels on Linux, or falling back to Qwen2.5-Coder-1.5B.
+- The Hub kernels are extra code downloaded from Hugging Face at run time. They run only on Kaggle, never on this PC.
 - Full-length examples need about 4.7 GB more than the laptop GPU has, even with the 0.8B model, so real training is not possible there.
 
 - **The Mini-Dev test set is far harder than the training and validation data.** Median question length is 346 characters against 77, gold SQL 304 against 164, 30% of gold queries use a CTE against none, and 460 of 500 questions are labelled challenging. Training may barely move this score, so the standard dev set (median question 80 characters, SQL 158) was added as a second test. The two sets share 11 databases and 11 question texts, so they are not independent.

@@ -1,0 +1,62 @@
+[
+  {
+    "setup": "qwen-plain-batch4",
+    "exit": 0,
+    "samples_per_second": 0.226,
+    "peak_gib": 9.3,
+    "losses": [
+      "1.037",
+      "1.009",
+      "0.895",
+      "0.9666"
+    ],
+    "slow_fallback": true
+  },
+  {
+    "setup": "qwen-plain-batch8",
+    "exit": 1,
+    "samples_per_second": null,
+    "peak_gib": null,
+    "losses": [],
+    "slow_fallback": true
+  },
+  {
+    "setup": "qwen-kernels-batch4",
+    "exit": 0,
+    "samples_per_second": 0.123,
+    "peak_gib": 6.5,
+    "losses": [
+      "1.037",
+      "1.009",
+      "0.895",
+      "0.9664"
+    ],
+    "slow_fallback": false
+  },
+  {
+    "setup": "coder-batch4",
+    "exit": 0,
+    "samples_per_second": 0.454,
+    "peak_gib": 5.55,
+    "losses": [
+      "0.7684",
+      "0.7821",
+      "0.5619",
+      "0.5123"
+    ],
+    "slow_fallback": false
+  },
+  {
+    "setup": "qwen-kernels-batch8",
+    "exit": 0,
+    "samples_per_second": 0.259,
+    "peak_gib": 11.32,
+    "losses": [
+      "1.037",
+      "1.009",
+      "0.8949",
+      "0.9665"
+    ],
+    "slow_fallback": false
+  }
+]

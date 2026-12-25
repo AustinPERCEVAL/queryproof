@@ -1,0 +1,55 @@
+{
+ "questions": 14,
+ "server_flags": [
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "8080",
+  "-ngl",
+  "all",
+  "-c",
+  "49152",
+  "-np",
+  "9",
+  "--kv-unified",
+  "-cram",
+  "2048",
+  "--chat-template-kwargs",
+  "{\"enable_thinking\":false}"
+ ],
+ "models": {
+  "sft-plan-q8_0": {
+   "file_mb": 2012,
+   "gpu_mib_before": 0,
+   "gpu_mib_peak": 2873,
+   "gpu_mib_added": 2873,
+   "prompt_tokens_per_second": 2846,
+   "tokens_per_second": 63.8,
+   "agent_seconds_median": 7.33,
+   "agent_seconds_max": 16.85,
+   "longest_prompt": 2979
+  },
+  "sft-plan-q5_k_m": {
+   "file_mb": 1417,
+   "gpu_mib_before": 0,
+   "gpu_mib_peak": 2303,
+   "gpu_mib_added": 2303,
+   "prompt_tokens_per_second": 2607,
+   "tokens_per_second": 84.5,
+   "agent_seconds_median": 5.34,
+   "agent_seconds_max": 14.25,
+   "longest_prompt": 2979
+  },
+  "sft-plan-q4_k_m": {
+   "file_mb": 1285,
+   "gpu_mib_before": 0,
+   "gpu_mib_peak": 2177,
+   "gpu_mib_added": 2177,
+   "prompt_tokens_per_second": 2657,
+   "tokens_per_second": 91.1,
+   "agent_seconds_median": 5.1,
+   "agent_seconds_max": 11.03,
+   "longest_prompt": 2979
+  }
+ }
+}

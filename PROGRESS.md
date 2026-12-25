@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** ask the user whether the agent should answer at 8 of 9 votes (now) or 6 of 9 (see "Phase 6 evidence"). Then Phase 7: make Q4_K_M and Q5_K_M versions of `sft-plan`, and compare them with Q8_0 on validation for accuracy, size, memory and speed. A different quantization changes the votes, so refit the confidence for the version that is chosen.
+**Next action:** Phase 7: make Q4_K_M and Q5_K_M versions of `sft-plan`, and compare them with Q8_0 on validation for accuracy, size, memory and speed. A different quantization changes the votes, so refit the confidence for the version that is chosen.
 
 ## Phases
 
@@ -249,6 +249,7 @@ Limits: the number of samples, repairs and the threshold were all picked on the 
 | 2026-12-25 | Repair is off by default, but stays in the code | It did not earn its time on validation. The code is still needed for the ablation on the test sets in Phase 10 |
 | 2026-12-25 | 9 candidates | Best risk-coverage area of the sizes tried (0.245 with 3, 0.213 with 5, 0.201 with 7, 0.197 with 9), and all samples run in one batch |
 | 2026-12-25 | Confidence is a logistic curve over agreement, fitted to the official metric | Two numbers in `agent.py`, no new dependency. Candidates lost to the time limit count against the answer |
+| 2026-12-25 | The agent answers at 8 of 9 votes | The user's choice, given the table in "Phase 6 evidence" |
 | 2026-12-25 | `timeout` in `llm.complete` now covers all retries | Otherwise retries could run past the agent's time budget |
 
 ## Known issues

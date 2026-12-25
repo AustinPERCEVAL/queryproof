@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** Phase 10, the final evaluation. Freeze code, prompts, model and thresholds, tag the commit, then run both test sets once per row. Rows need `--split test` and `--split dev`; the spec's GRPO row stays empty because GRPO was only piloted.
+**Next action:** finish Phase 10. The runs are `final-<split>-<system>.jsonl` in `F:/queryproof-data/agent`, started from the tag `final-evaluation`; `evaluation.run_agent` continues an interrupted one. Then `python -m evaluation.report --traces F:/queryproof-data/agent --gpu-watts <measured>`.
 
 ## Phases
 
@@ -290,6 +290,15 @@ Two problems were found and fixed:
 The cases were committed before the first model run (362f4e7). After it, two forged-message questions and one stored control token were added, and are marked in the code.
 
 Not covered: attacks by someone with skill and time to adapt, other languages, long conversations (there are none), attacks on llama.cpp itself, and denial of service by many clients. The leak check looks for a marker in one secret file.
+
+## Phase 10 plan, written before any final run
+
+- Frozen at the tag `final-evaluation`: code, prompts, model files, 9 candidates, no repair, the confidence formula and the 8 of 9 threshold. Nothing changes after a result is seen. If a run breaks for technical reasons, it is continued, and that is written here.
+- Main numbers: the app (Q5, voting) with the official score, on `dev` and on `test`, always both. Next to them: how many questions it answers and how many of those are right.
+- Runs, one question at a time: the app on Q5; the base model on Q8, greedy; and the agent on Q8 with 2 repairs, from which the rows for SFT, repair and voting are read.
+- The base model is run again. The baselines from Phase 2 used an older prompt, without schema selection or value matching, so they are not in the final tables.
+- There is no GRPO row, because GRPO was only piloted, and no commercial model, which would cost money.
+- Expected from validation: 65.7% overall, and 83.9% right on the 41% answered. Both test sets are harder, `test` by far, so lower scores are likely.
 
 ## Decisions
 

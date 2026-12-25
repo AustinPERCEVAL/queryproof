@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** write the Kaggle job for the full Phase 4 training: `sft-plan` on one T4 and `sft-sql` on the other, both with `USE_HUB_KERNELS=YES`. Expect about 10 to 11 hours. Check Kaggle's session limit first, and make the job save its checkpoints and stop by itself before that limit, so a second session can resume.
+**Next action:** start Phase 5. First merge the `sft-plan` adapter into the full-precision model (`F:/queryproof-data/models/sft-plan`, already done) and check on Kaggle that accuracy is unchanged. Then write and unit-test the two rewards, and find out whether training plus a vLLM server fits on two T4s. Stop and ask the user if the pilot projects more than two weeks of free quota.
 
 ## Phases
 
@@ -8,7 +8,7 @@
 - [x] 1. Sandbox, comparison and data
 - [x] 2. Baseline and evaluation harness
 - [x] 3. Schema selection (gate passed; no accuracy gain before training)
-- [ ] 4. Supervised fine-tuning (code done, laptop overfit test and Kaggle pilot passed; real training not started, gate not passed)
+- [x] 4. Supervised fine-tuning (gate passed 2026-12-25: validation 37.6% to 66.1%)
 - [ ] 5. Reinforcement learning with GRPO
 - [ ] 6. The agent
 - [ ] 7. Export and local serving
@@ -71,7 +71,7 @@ Schema text, prompts, model client, `evaluation/run_eval.py` and `evaluation/sta
 - For context, BIRD reports 36.7% for Llama-3.1-8B and 49.2% for Qwen2.5-Coder-7B on this dev release, with a different prompt and on all 1,534 questions. Separate code agreed on all 132 dev predictions it rescored.
 - The low test score was checked for bugs: separate code agreed on all 120 predictions it rescored. Four wrong answers were read for this check, and nothing was changed because of them.
 
-Not verified: training Qwen3.5 on Kaggle T4 GPUs. The pinned TRL, Transformers, vLLM and llama.cpp converter all list support for it.
+Training Qwen3.5 on Kaggle T4 GPUs was unverified here and was confirmed in Phase 4.
 
 ## Phase 3 evidence
 
@@ -91,7 +91,26 @@ Accuracy on validation, untrained Qwen3.5-2B, official metric:
 - Value matching finds 565 of 623 exact text filters from the gold queries with hints and 489 without, in about 7 ms per question.
 - Compare trained models with `results/val-frozen-base.json`. The dev and test baselines used the Phase 2 format, so Phase 10 must rerun them.
 
-## Phase 4 evidence so far
+## Phase 4 evidence
+
+**Gate passed:** fine-tuning raised validation accuracy by 28.5 points, with a 95% interval of +24.3 to +32.6. The overfit test passed earlier.
+
+| Validation, 604 questions, 8-bit GGUF | Official | Strict | Valid SQL | Change (official) |
+|---|---|---|---|---|
+| Untrained Qwen3.5-2B (`val-frozen-base`) | 37.6% (33.8 to 41.4) | 34.4% | 68.5% | |
+| **Plan, then SQL (`val-sft-plan`), chosen** | **66.1% (62.4 to 69.9)** | 57.5% | 93.4% | +28.5 (+24.3 to +32.6), 190 fixed, 18 broken |
+| SQL only (`val-sft-sql`) | 63.4% (59.6 to 67.2) | 57.0% | 90.7% | +25.8 (+21.5 to +30.3), 188 fixed, 32 broken |
+
+- **The plan is not proven to help.** Plan beats SQL-only by 2.6 points, but the interval is -0.8 to +6.1 (p = 0.15), and 0.5 points on the strict metric (p = 0.85). It writes about twice as many tokens (118 against 60) and takes 5.1 s against 3.8 s per question at the median, with 6 requests in parallel.
+- **Value matching now helps.** Removing it from the prompts of the plan model lowers accuracy to 62.1% (`val-sft-plan-novalues`), so it adds 4.0 points (+1.8 to +6.3, p = 0.0007). The model was trained with it, so this shows that the model uses it, not that training without it would do worse.
+- "No such column" errors fell from 107 to 23.
+- 18 questions that the untrained model got right are now wrong, and `college_completion` stayed at 42%. Four replies hit the 1,024-token limit.
+- Checks on this result: separate scoring code agreed on all 604 verdicts for both models, no validation database or question is in the training data, and one validation gold query also occurs in the training set.
+- Training: 748 steps, 2 epochs, all 5,972 examples, about 9 hours on two T4s in one session, 7.1 GiB peak. One gradient norm was NaN early in the SQL-only run; every logged loss was finite.
+- Only the final checkpoint was measured. The job kept steps 650, 700 and 748, when the learning rate was already close to zero, so an earlier, better checkpoint cannot be ruled out.
+- One training seed per format, so the intervals do not include variation between training runs.
+
+Adapters are in `F:/queryproof-data/kaggle/sft-output/` and in the private Kaggle job `queryproof-sft`. Not measured: accuracy without hints, and the dev and test sets (kept for Phase 10).
 
 The training examples (`F:/queryproof-data/sft/train.jsonl`, 5,972) hold the serving prompt and two versions of the reply: a rule-based plan followed by SQL, or SQL only. The harness reads the exact gold SQL back from every one, and no example uses a validation, dev or test database. With the plan, examples have a median of 2,153 tokens and at most 4,993.
 
@@ -120,7 +139,7 @@ This shows the code works, including for the Qwen3.5 architecture. It says nothi
 - The pilot's longest example has 4,534 tokens and the training set's longest 4,993, so batch 4 should fit easily.
 - Kaggle charged 0.31 GPU hours for the pilot and the access checks. Two GPUs in one session are charged once.
 
-Not verified: a full run, resuming on Kaggle, and whether training improves accuracy.
+Not verified: resuming on Kaggle. The full run did not need it.
 
 ## Decisions
 
@@ -147,6 +166,8 @@ Not verified: a full run, resuming on Kaggle, and whether training improves accu
 | 2026-12-24 | Gold columns are read from SQLite's authorizer, not sqlglot | SQLite resolves aliases and subqueries itself |
 | 2026-12-24 | Training code does not use Transformers' Hub kernels by default | They download and run extra code, and crash on Windows because Triton is missing. Without them Qwen3.5's linear attention is slow |
 | 2026-12-24 | Stay with Qwen3.5-2B, batch 4, and turn the Hub kernels on for Kaggle | Fastest Qwen setup, with the same losses. Both reply formats fit in one session on two GPUs. Coder is faster but was 9.4 points worse on validation |
+| 2026-12-25 | Continue with the plan-then-SQL model | Best validation score and most valid SQL, although its lead over SQL-only is not significant. The plan costs about 60 extra tokens per answer |
+| 2026-12-25 | Value matching stays | The repeated ablation shows a significant gain with the trained model |
 
 ## Known issues
 

@@ -29,6 +29,7 @@ WORKER_START_SECONDS = 60.0
 # BIRD allows 30 seconds, but some gold queries come close to that when the machine is busy.
 BENCHMARK_TIMEOUT = 60.0
 MAX_HEAP_BYTES = 512 * 1024 * 1024
+MAX_PATTERN_BYTES = 1000  # SQLite recurses for each % in a LIKE pattern, which can crash it.
 
 ALLOWED_ACTIONS = {
     sqlite3.SQLITE_SELECT,
@@ -48,6 +49,10 @@ class Result:
     columns: list[str] = field(default_factory=list)
     rows: list[tuple] = field(default_factory=list)
     message: str = ""
+
+
+class WorkerCrashedError(RuntimeError):
+    pass
 
 
 class Sandbox:
@@ -85,7 +90,11 @@ class Sandbox:
             if self._worker is None or self._worker.poll() is not None:
                 self._start_worker()
             request = (str(database), sql, self.timeout, self.max_rows, self.max_bytes)
-            reply = self._exchange(request, self.timeout + KILL_GRACE_SECONDS)
+            try:
+                reply = self._exchange(request, self.timeout + KILL_GRACE_SECONDS)
+            except WorkerCrashedError:
+                self.close()
+                return Result("error", message="The query crashed the database engine")
         except BaseException:
             self.close()  # A half-finished exchange would corrupt the next one.
             raise
@@ -122,7 +131,7 @@ class Sandbox:
         except (EOFError, OSError, pickle.UnpicklingError):
             if timed_out.is_set():
                 return None
-            raise RuntimeError("Sandbox worker crashed") from None
+            raise WorkerCrashedError("Sandbox worker crashed") from None
         finally:
             timer.cancel()
         return reply
@@ -186,6 +195,7 @@ def _execute(database: str, sql: str, timeout: float, max_rows: int, max_bytes: 
         connection.execute("PRAGMA temp_store=MEMORY")  # Keep sorts under the heap limit.
         connection.execute(f"PRAGMA hard_heap_limit={MAX_HEAP_BYTES}")
         connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, max_bytes)
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LIKE_PATTERN_LENGTH, MAX_PATTERN_BYTES)
         connection.set_authorizer(authorize)
         connection.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
         try:

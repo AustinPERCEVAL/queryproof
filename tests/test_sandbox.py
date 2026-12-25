@@ -164,6 +164,30 @@ def test_stuck_call_really_needs_the_kill(database):
         assert worker.returncode is not None
 
 
+def test_a_crash_is_one_failed_query(database, monkeypatch):
+    with Sandbox() as sandbox:
+        sandbox.run(database, "SELECT 1")
+        exchange = sandbox._exchange
+
+        def crash(request, timeout):
+            sandbox._worker.kill()
+            sandbox._worker.wait()
+            return exchange(request, timeout)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(sandbox, "_exchange", crash)
+            result = sandbox.run(database, "SELECT 1")
+        assert (result.status, result.message) == ("error", "The query crashed the database engine")
+        assert sandbox.run(database, "SELECT 1").status == "ok"
+
+
+def test_long_like_patterns_are_refused(shared, database):
+    """Without the limit, this overflows the stack and kills the worker."""
+    sql = f"SELECT '{'a' * 60_000}' LIKE '{'%a' * 20_000}b'"
+    result = shared.run(database, sql)
+    assert (result.status, "pattern too complex" in result.message) == ("error", True)
+
+
 def test_worker_is_reused_and_replaced_after_a_crash(database):
     with Sandbox() as sandbox:
         sandbox.run(database, "SELECT 1")

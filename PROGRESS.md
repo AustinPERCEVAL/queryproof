@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** the GRPO pilot is done and works, but the plan at one full pass per run needs about 120 GPU hours, over the two-week limit of 60. **USER stop:** the user must choose the size of the full runs (see "Phase 5 evidence"; 250 steps per run is recommended). Then write the full job (sample questions, runs A and B from the same questions, then two more seeds of the winner), and compare with the SFT model on validation.
+**Next action:** ask the user whether the agent should answer at 8 of 9 votes (now) or 6 of 9 (see "Phase 6 evidence"). Then Phase 7: make Q4_K_M and Q5_K_M versions of `sft-plan`, and compare them with Q8_0 on validation for accuracy, size, memory and speed. A different quantization changes the votes, so refit the confidence for the version that is chosen.
 
 ## Phases
 
@@ -9,8 +9,8 @@
 - [x] 2. Baseline and evaluation harness
 - [x] 3. Schema selection (gate passed; no accuracy gain before training)
 - [x] 4. Supervised fine-tuning (gate passed 2026-12-25: validation 37.6% to 66.1%)
-- [ ] 5. Reinforcement learning with GRPO
-- [ ] 6. The agent
+- [ ] 5. Reinforcement learning with GRPO (stopped after a working pilot, by the user's choice on 2026-12-25; no full run, no proven gain)
+- [x] 6. The agent (gate passed 2026-12-25; accuracy gain not significant, confidence works)
 - [ ] 7. Export and local serving
 - [ ] 8. API and web interface
 - [ ] 9. Safety evaluation
@@ -141,7 +141,7 @@ This shows the code works, including for the Qwen3.5 architecture. It says nothi
 
 Not verified: resuming on Kaggle. The full run did not need it.
 
-## Phase 5 evidence so far
+## Phase 5 evidence
 
 Rewards (`training/rewards.py`), training (`training/grpo.py`) and the Kaggle pilot are done. **No accuracy gain has been shown yet.** 5,136 of 5,972 training questions are usable: 701 have a database outside the training bundle, 75 have a result of just 0, and 60 have a slow gold query.
 
@@ -177,6 +177,42 @@ Sampling is only needed for enough questions to fill a run, so it shrinks with t
 
 Not verified: resuming on Kaggle, runs longer than 40 steps, and whether learning rate 1e-5 is a good choice.
 
+## Phase 6 evidence
+
+**Gate passed:** every part was measured on validation, and repair was switched off because it did not earn its time. **The agent does not answer significantly more questions correctly than the plain model. What it adds is a usable confidence score.**
+
+The agent (`src/queryproof/agent.py`) writes one greedy query and 8 samples at temperature 1.0, runs them, groups equal results and takes the largest group. All numbers come from one run over 604 validation questions, one question at a time, 8-bit GGUF on the laptop GPU (`results/agent-val.json`, made by `evaluation/calibration.py` from traces in `F:/queryproof-data/agent/agent-val.jsonl`).
+
+| System | Official | Strict | Change (official) | p50 | p95 |
+|---|---|---|---|---|---|
+| Greedy only | 65.1% | 56.6% | | 2.2 s | 4.8 s |
+| Greedy, 2 repairs | 65.7% | 57.3% | +0.7, p = 0.13 | 2.3 s | 8.5 s |
+| **9 candidates, vote (chosen)** | **66.6%** | 58.1% | +1.5 (-0.3 to +3.3), p = 0.15 | 5.5 s | 11.6 s |
+| 9 candidates, vote, 2 repairs | 66.9% | 58.3% | +1.8, p = 0.06 | 6.5 s | 19.1 s |
+
+- **Voting** fixed 20 answers and broke 11.
+- **Repair** adds 0.3 points on top of voting (5 fixed, 3 broken, p = 0.73) and 7.5 s at p95. Of 44 failed greedy drafts, 29 ran after repair but only 4 became correct. Of 618 failed candidates overall, 371 ran and 96 became correct. In the 6 questions where no draft ran, repair gave an answer every time and never a correct one. The model was never trained to repair.
+- For 80% of questions at least one of the 27 possible attempts was correct, so better selection could still gain a lot.
+- Greedy scores 65.1% here against 66.1% in `val-sft-plan`: 6 of 604 verdicts differ. The reply limit is 512 tokens instead of 1,024, and replies vary slightly with server load.
+
+**Declining** (agreement is the share of the 9 candidates behind the answer; official metric):
+
+| Answer when at least | Questions answered | Correct among answered | Same, strict |
+|---|---|---|---|
+| always | 100% | 66.6% | 58.1% |
+| 5 of 9 | 77% | 76.2% | 67.8% |
+| 6 of 9 | 66% | 79.1% | 71.4% |
+| 7 of 9 | 53% | 79.6% | 73.3% |
+| **8 of 9 (chosen)** | **40%** | **82.3%** | 75.3% |
+| 9 of 9 | 27% | 87.0% | 80.7% |
+
+- The target of 80% among answered questions was fixed before any result was seen, and 8 of 9 is the lowest level that reaches it. Tested on databases the threshold was not chosen on, it reached **78.6%** at 46% coverage, just under the target.
+- Accuracy at 100%, 80% and 60% coverage: 66.6%, 75.1%, 79.3%. Area under the risk-coverage curve 0.197, against 0.334 for random order.
+- Expected calibration error of the confidence is 0.036 on held-out databases. It estimates the official metric, so it is too optimistic for strict correctness.
+- Unanimous answers are still wrong 13% of the time.
+
+Limits: the number of samples, repairs and the threshold were all picked on the same 604 questions. Only temperature 1.0 was tried. Times for fewer than 8 samples in the JSON are upper bounds. Validation has almost no unanswerable questions, so declining on those is untested until Phase 9.
+
 ## Decisions
 
 | Date | Decision | Reason |
@@ -209,9 +245,15 @@ Not verified: resuming on Kaggle, runs longer than 40 steps, and whether learnin
 | 2026-12-25 | GRPO batch is 4 answers per backward pass, 8 accumulated | Same loss as batch 8 with less memory |
 | 2026-12-25 | The dense reward gives partial credit only to queries that ran and returned rows | Otherwise a failing query could earn more than a wrong answer |
 | 2026-12-25 | GRPO leaves out questions whose gold result is just 0 | Many wrong queries also return 0, so the reward would be luck |
+| 2026-12-25 | No full GRPO run; the SFT model `sft-plan` is served | The user's choice after the pilot. The report must say that GRPO was only piloted |
+| 2026-12-25 | Repair is off by default, but stays in the code | It did not earn its time on validation. The code is still needed for the ablation on the test sets in Phase 10 |
+| 2026-12-25 | 9 candidates | Best risk-coverage area of the sizes tried (0.245 with 3, 0.213 with 5, 0.201 with 7, 0.197 with 9), and all samples run in one batch |
+| 2026-12-25 | Confidence is a logistic curve over agreement, fitted to the official metric | Two numbers in `agent.py`, no new dependency. Candidates lost to the time limit count against the answer |
+| 2026-12-25 | `timeout` in `llm.complete` now covers all retries | Otherwise retries could run past the agent's time budget |
 
 ## Known issues
 
+- The spec and README describe a self-correcting system trained with GRPO. As built, repair is off and GRPO was only piloted. Correct these claims before release.
 - Some GRPO rewards go to wrong queries that return the right single value by luck. The strict comparison cannot see this. Recheck samples in the full runs.
 - GRPO saves `final` only when all steps finish. After a time limit, use the last checkpoint.
 - The Hub kernels are extra code downloaded from Hugging Face at run time. They run only on Kaggle, never on this PC.

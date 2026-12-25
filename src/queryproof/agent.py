@@ -3,6 +3,7 @@
 The agent sees only the question, the hint and the database. It never sees a gold query.
 """
 
+import math
 import time
 from collections import Counter
 from collections.abc import Callable, Hashable
@@ -15,11 +16,15 @@ from queryproof.prompt import build_prompt, extract_sql
 from queryproof.sandbox import Result, Sandbox
 
 SAMPLES = 8
-REPAIRS = 2
+REPAIRS = 0  # Off: with 8 samples it added nothing measurable (results/agent-val.json).
 BUDGET_SECONDS = 60.0
 QUERY_SECONDS = 15.0
 MAX_TOKENS = 512
 TEMPERATURE = 1.0
+# Fitted on validation for this model, SAMPLES and REPAIRS by evaluation/calibration.py, which
+# writes them to results/agent-val.json. Fit again when any of those change.
+SLOPE, INTERCEPT = 3.450, -1.633
+THRESHOLD = 8 / 9
 
 # Takes messages, and `temperature`, `seed`, `n`, `max_tokens` and `timeout` by keyword.
 Model = Callable[..., Completion]
@@ -38,18 +43,35 @@ class Answer:
 
     candidates: list[list[Attempt]]
     groups: list[list[int]]  # Candidates that agree, largest group first.
+    planned: int  # Candidates asked for. There are fewer if time ran out.
     completion_tokens: int = 0
     out_of_time: bool = False
     seconds: dict[str, float] = field(default_factory=dict)
 
     @property
     def agreement(self) -> float:
-        """Share of all candidates, failed ones included, that back the chosen result."""
-        return len(self.groups[0]) / len(self.candidates) if self.groups else 0.0
+        """Share of planned candidates that back the chosen result. Failed ones count against."""
+        return len(self.groups[0]) / self.planned if self.groups else 0.0
+
+    @property
+    def confidence(self) -> float:
+        """Estimated chance that the answer is correct."""
+        if not self.groups:
+            return 0.0
+        return 1 / (1 + math.exp(-(SLOPE * self.agreement + INTERCEPT)))
+
+    @property
+    def declined(self) -> bool:
+        return self.agreement < THRESHOLD
 
     @property
     def best(self) -> Attempt | None:
-        return self.candidates[self.groups[0][0]][-1] if self.groups else None
+        return next(iter(self.interpretations), None)
+
+    @property
+    def interpretations(self) -> list[Attempt]:
+        """One attempt per distinct result, most votes first. Show a few when declining."""
+        return [self.candidates[group[0]][-1] for group in self.groups]
 
 
 def answer(
@@ -65,7 +87,7 @@ def answer(
 ) -> Answer:
     start = time.perf_counter()
     deadline = start + budget
-    out = Answer(candidates=[], groups=[])
+    out = Answer(candidates=[], groups=[], planned=samples + 1)
     messages = build_prompt(database, question, evidence)
     results: dict[str, Result] = {}
 

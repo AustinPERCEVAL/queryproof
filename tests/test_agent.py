@@ -68,7 +68,7 @@ def test_largest_group_beats_the_greedy_draft(database, sandbox):
 
 def test_repair_gets_the_query_and_the_error(database, sandbox):
     model = FakeModel([BROKEN], [GOOD])
-    out = ask(database, sandbox, model, samples=0)
+    out = ask(database, sandbox, model, samples=0, repairs=2)
     assert [a.sql for a in out.candidates[0]] == [BROKEN, GOOD]
     assert out.best.sql == GOOD
     assert BROKEN in model.repairs[0][-2]["content"]
@@ -85,9 +85,10 @@ def test_repairs_stop_at_the_limit(database, sandbox):
 def test_empty_results_and_long_repair_prompts(database, sandbox):
     empty = "SELECT name FROM item WHERE id = 9"
     model = FakeModel([empty], [])
-    out = ask(database, sandbox, model, samples=0)
+    out = ask(database, sandbox, model, samples=0, repairs=2)
     assert out.best.result.rows == [] and not model.repairs  # Empty can be correct.
-    assert ask(database, sandbox, FakeModel([BROKEN], [None, None]), samples=0).best is None
+    model = FakeModel([BROKEN], [None, None])
+    assert ask(database, sandbox, model, samples=0, repairs=2).best is None
 
 
 @pytest.mark.parametrize("delay", [0.4, 5.0])
@@ -99,6 +100,27 @@ def test_time_budget(database, sandbox, delay):
     assert time.perf_counter() - start < 2.0
     assert out.out_of_time or len(model.repairs) < 20
     assert out.best is None
+
+
+def test_declines_when_candidates_disagree(database, sandbox):
+    sure = ask(database, sandbox, FakeModel([GOOD] * 8 + [OTHER]))
+    assert not sure.declined and sure.best.sql == GOOD
+    unsure = ask(database, sandbox, FakeModel([GOOD] * 5 + [OTHER] * 4))
+    assert unsure.declined and unsure.confidence < sure.confidence
+    assert [a.sql for a in unsure.interpretations] == [GOOD, OTHER]
+    failed = ask(database, sandbox, FakeModel([BROKEN] * 9))
+    assert failed.declined and failed.confidence == 0 and failed.interpretations == []
+
+
+def test_running_out_of_time_does_not_look_like_agreement(database, sandbox):
+    class SlowSamples(FakeModel):
+        def __call__(self, messages, *, n, **settings):
+            if n > 1:
+                raise TimeoutError
+            return super().__call__(messages, n=n, **settings)
+
+    out = ask(database, sandbox, SlowSamples([GOOD]))
+    assert out.best.sql == GOOD and out.out_of_time and out.declined
 
 
 def test_agent_cannot_be_given_a_gold_query():

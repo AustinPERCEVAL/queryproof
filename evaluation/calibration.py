@@ -215,11 +215,15 @@ def main() -> None:
     final = [replay(line, args.samples, args.repairs) for line in lines]
     no_vote = [replay(line, 0, args.repairs) for line in lines]
     no_repair = [replay(line, args.samples, 0) for line in lines]
+    all_repairs = [replay(line, args.samples, settings["repairs"]) for line in lines]
     comparisons = {
         f"{part} ({metric})": paired_comparison(
-            [a[metric] for a in without], [a[metric] for a in final]
+            [a[metric] for a in without], [a[metric] for a in with_part]
         )
-        for part, without in (("voting", no_vote), ("repair", no_repair))
+        for part, without, with_part in (
+            ("voting", no_vote, final),
+            ("repair", no_repair, all_repairs),
+        )
         for metric in ("official", "strict")
     }
     report = {

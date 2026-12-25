@@ -24,12 +24,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
+from transformers import AutoTokenizer
 
 from evaluation.run_eval import evaluate
 from queryproof.llm import complete
 from training.export import merge
 from training.prepare_data import database_path, read_jsonl, sha256, write_jsonl
 from training.rewards import score_replies
+from training.sft import render
 
 INPUT, WORK = Path("/kaggle/input"), Path("/kaggle/working")
 SCRATCH = Path("/tmp")  # noqa: S108 - Kaggle's scratch disk, not saved as output
@@ -66,6 +68,18 @@ def prepare() -> None:
     source = next(INPUT.rglob("train_databases")).parent
     for folder in ("questions", "train_databases"):
         shutil.copytree(source / folder, DATA / folder)
+    # Leave out long prompts here too, because the server refuses them.
+    tokenizer = AutoTokenizer.from_pretrained(MODEL)
+    limit = yaml.safe_load(Path("configs/grpo.yaml").read_text())["max_prompt_tokens"]
+    rows = [
+        row
+        for row in read_jsonl(next(INPUT.rglob("grpo.jsonl")))
+        if len(tokenizer(render(tokenizer, row["messages"]))["input_ids"]) <= limit
+    ]
+    rows = random.Random(0).sample(rows, QUESTIONS)  # noqa: S311
+    write_jsonl(DATA / "questions" / "grpo.jsonl", rows)
+    # Training falls back to these if sampling fails and cannot pick the useful ones.
+    write_jsonl(WORK / "useful.jsonl", rows)
 
 
 def start_server(*extra: str) -> subprocess.Popen:
@@ -112,8 +126,7 @@ def validate(revision: str) -> dict:
 
 def sample() -> dict:
     """Sample answers as GRPO does, and keep the questions that are solved only sometimes."""
-    rows = read_jsonl(next(INPUT.rglob("grpo.jsonl")))
-    rows = random.Random(0).sample(rows, QUESTIONS)  # noqa: S311
+    rows = read_jsonl(DATA / "questions" / "grpo.jsonl")
     jobs = [(row, seed) for row in rows for seed in range(SAMPLES)]
 
     def ask(job):
@@ -229,9 +242,6 @@ def main() -> None:
         part("validation_after", validate, "grpo-pilot-vllm")
         server.terminate()
         server.wait()
-    if not (WORK / "useful.jsonl").exists():
-        rows = read_jsonl(next(INPUT.rglob("grpo.jsonl")))
-        write_jsonl(WORK / "useful.jsonl", random.Random(0).sample(rows, 100))  # noqa: S311
     with ThreadPoolExecutor(2) as pool:
         for gpu, (name, options) in enumerate(
             {

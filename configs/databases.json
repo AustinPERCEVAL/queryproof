@@ -1,0 +1,49 @@
+{
+  "retail_world": {
+    "title": "Retail world",
+    "description": "Orders, products, suppliers and staff of a food wholesaler",
+    "examples": [
+      {"question": "How many products are in each category? Give the category name and the number."},
+      {"question": "How many orders were placed in each month of 1997?"},
+      {"question": "Please list the names of all the products whose supplier is in Japan.", "hint": "names of the products refers to ProductName; Japan refers to Country = 'Japan';"},
+      {"question": "What is the contact name for product Teatime Chocolate Biscuits?", "hint": "\"Teatime Chocolate Biscuits\" is the ProductName"}
+    ]
+  },
+  "movie": {
+    "title": "Movies",
+    "description": "Films, actors and the characters they played",
+    "examples": [
+      {"question": "What are the 10 movies with the biggest budget? Give the title and the budget."},
+      {"question": "Which movie had the biggest budget? Give the name of the movie.", "hint": "biggest budget refers to max(Budget); name of the movie refers to Title"},
+      {"question": "How many movies starring Morgan Freeman are suggested by parental guidance?", "hint": "'suggested by parental guidance' refers to mpaa_rating = 'PG'"},
+      {"question": "When is the birthday of the actor who played \"Sully\"?", "hint": "birthday refers to Date of Birth; \"Sully\" refers to Character Name = 'Sully'"}
+    ]
+  },
+  "cookbook": {
+    "title": "Cookbook",
+    "description": "Recipes, ingredients, amounts and nutrition",
+    "examples": [
+      {"question": "Please list the titles of all the recipes that are salt/sodium-free.", "hint": "salt/sodium-free refers to sodium < 5"},
+      {"question": "How many calories does the turkey tenderloin bundles recipe have?", "hint": "turkey tenderloin refers to title"},
+      {"question": "Which recipes contain almond extract?", "hint": "almond extract is a name of an ingredient"}
+    ]
+  },
+  "college_completion": {
+    "title": "College completion",
+    "description": "Graduation numbers of colleges in the United States",
+    "examples": [
+      {"question": "How many institutions are there in each state? Give the state and the number for the 10 states with the most."},
+      {"question": "Which city is \"Rensselaer Polytechnic Institute\" located in?", "hint": "Rensselaer Polytechnic Institute refers to chronname = 'Rensselaer Polytechnic Institute';"},
+      {"question": "How many 2-year public schools are there in \"California\"?", "hint": "2-year refers to level = '2-year'; public refers to control = 'public'; California refers to state = 'California';"}
+    ]
+  },
+  "app_store": {
+    "title": "App store",
+    "description": "Android apps with their ratings, installs and user reviews",
+    "examples": [
+      {"question": "What are the apps with only 5,000+ installs?", "hint": "Installs = '5,000+';"},
+      {"question": "What is the average rating of each content rating?"},
+      {"question": "Which free app has the most Negative comments?", "hint": "paid app refers to Type = 'Paid'; negative comment refers to Sentiment = 'Negative';"}
+    ]
+  }
+}

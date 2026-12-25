@@ -5,11 +5,17 @@ description = "A self-correcting text-to-SQL analyst that knows when not to answ
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.136.3",
     "sqlglot>=30.41.0",
+    "uvicorn>=0.58.0",
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "httpx2>=2.18.2",
+    "pytest",
+    "ruff",
+]
 # Installed only where models are trained, so the API image stays small.
 # torch and transformers match what vLLM needs, so the laptop and Kaggle run the same versions.
 train = [

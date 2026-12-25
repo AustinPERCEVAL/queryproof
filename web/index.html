@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueryProof</title>
+  <meta name="description" content="Ask a database a question. Nine queries have to agree before you get an answer.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#question">Skip to the question</a>
+  <header class="top">
+    <a class="name" href="./" aria-current="page">QueryProof</a>
+    <nav aria-label="Pages"><a href="./" aria-current="page">Ask</a> <a href="evaluation.html">How accurate it is</a></nav>
+  </header>
+
+  <div class="workspace">
+    <aside aria-label="Database">
+      <label for="database">Database</label>
+      <select id="database"></select>
+      <p id="about" class="quiet"></p>
+      <details id="browse">
+        <summary>Tables and columns</summary>
+        <div id="schema"></div>
+      </details>
+    </aside>
+
+    <main>
+      <h1>Ask the database a question</h1>
+      <form id="form">
+        <label for="question">Question</label>
+        <textarea id="question" rows="2" maxlength="500" minlength="3" required aria-describedby="keys"></textarea>
+        <details id="hint-box">
+          <summary>Add a hint</summary>
+          <label for="hint">What a word or rule means in this data</label>
+          <textarea id="hint" rows="2" maxlength="1000"></textarea>
+        </details>
+        <div class="actions">
+          <button id="send" type="submit">Ask</button>
+          <span id="keys" class="quiet">Enter to ask, Shift + Enter for a new line</span>
+        </div>
+      </form>
+      <section aria-labelledby="examples-title">
+        <h2 id="examples-title" class="small">Example questions</h2>
+        <ul id="examples"></ul>
+      </section>
+
+      <p id="status" class="sr-only" role="status"></p>
+      <section id="answer" aria-label="Answer" tabindex="-1"></section>
+    </main>
+  </div>
+  <footer class="quiet">
+    Data from <a href="https://bird-bench.github.io">BIRD</a>, CC BY-SA 4.0. Your latest questions are stored on this server.
+  </footer>
+</body>
+</html>

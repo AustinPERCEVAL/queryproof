@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** Phase 8, the FastAPI service and web page around `queryproof.agent.answer`, served by `sft-plan-q5_k_m.gguf`. Read the framework documentation first. Keep one warm `Sandbox` per worker, because starting one is not covered by the time budget.
+**Next action:** Phase 9, the safety evaluation in `evaluation/safety.py`: at least 60 adversarial cases, including questions the databases cannot answer. The commands to run the web app are in `CLAUDE.md`.
 
 ## Phases
 
@@ -12,7 +12,7 @@
 - [ ] 5. Reinforcement learning with GRPO (stopped after a working pilot, by the user's choice on 2026-12-25; no full run, no proven gain)
 - [x] 6. The agent (gate passed 2026-12-25; accuracy gain not significant, confidence works)
 - [x] 7. Export and local serving (gate passed 2026-12-25: Q5_K_M is served)
-- [ ] 8. API and web interface
+- [x] 8. API and web interface (gate passed 2026-12-26)
 - [ ] 9. Safety evaluation
 - [ ] 10. Final evaluation
 - [ ] 11. Packaging and release
@@ -244,6 +244,19 @@ Files: `results/laptop-speed.json`, `quantization.json`, `agent-val.json`, `agen
 
 Not measured: speed with several users at once, and running without a GPU.
 
+## Phase 8 evidence
+
+`python -m queryproof.api` serves the API and the page in `web/`. 40 new tests cover the API, the limits, the safe error messages, the traces and the chart rules.
+
+Checked in the app's Chromium browser with the real model, at 1280 x 900 and 375 x 812, in light and dark:
+
+- Real questions that were answered (table and bar chart), declined and failed. All three were seen at both widths. Also the model being off, the evaluation page, and keyboard focus from the page start to the question box.
+- Made-up replies for states that are hard to trigger: a line chart, negative bars, HTML inside values and column names (shown as text, nothing ran), an empty result, 12 columns with 200 of 12,345 rows. The page never scrolled sideways.
+
+Not checked: other browsers, a real phone, a screen reader, or several users at once. Requests are answered one at a time, with at most 4 in line.
+
+**The same question can get different votes when asked again.** One went from 9 to 6 votes and so from answered to declined, another from 0 to 5. The seeds are fixed, so replies repeat exactly while the server stays in the same state. When the server reuses part of an earlier prompt, though, token probabilities change slightly (log-probabilities by up to 0.05 in 25 comparisons, never changing the greedy reply). If two tokens are almost equally likely, that can swap their order and flip several samples together. The prompt cache itself is not faulty: full reuse gives identical probabilities. How often a verdict changes is not measured. The page tells users that the count can change.
+
 ## Decisions
 
 | Date | Decision | Reason |
@@ -283,8 +296,16 @@ Not measured: speed with several users at once, and running without a GPU.
 | 2026-12-25 | The agent answers at 8 of 9 votes | The user's choice, given the table in "Phase 6 evidence" |
 | 2026-12-25 | Serve Q5_K_M | The smallest version within 1 point of Q8_0, a rule set before measuring. Q4_K_M loses significantly. Q8_0 also fits, if the accuracy matters more than about 1 s per answer |
 | 2026-12-25 | `timeout` in `llm.complete` now covers all retries | Otherwise retries could run past the agent's time budget |
+| 2026-12-26 | The page offers 5 validation databases | The model never saw them in training, and showing test databases would invite tuning on them |
+| 2026-12-26 | One question at a time in the API | The 9 slots of the model server are used by one question |
+| 2026-12-26 | The project environment is `F:/queryproof-data/venv` | In this folder, one pydantic file has a 264-character path, and Windows stops at 260 |
+| 2026-12-26 | Metrics are written by hand, not with prometheus-client | Two metrics do not justify a dependency |
 
 ## Known issues
+
+- The verdict on a borderline question can change between runs (Phase 8 evidence). Measure how often in Phase 10, and say so in the report.
+- Behind a reverse proxy, all users would share one rate limit, because forwarded addresses are ignored on purpose. Change this before any public hosting.
+- `build_value_index` writes next to the database the first time. With read-only databases in Docker (Phase 11), build the indexes beforehand.
 
 - The spec and the `pyproject.toml` description promise a self-correcting system, and the spec one trained with GRPO. As built, repair is off and GRPO was only piloted. Correct these claims before release.
 - Some GRPO rewards go to wrong queries that return the right single value by luck. The strict comparison cannot see this. Recheck samples in the full runs.

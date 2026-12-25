@@ -14,11 +14,25 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
+# For each job: datasets with their file in the data directory, and earlier jobs whose output it
+# reads. The databases are uploaded once: `training.build_bundle` writes the file.
+EXAMPLES = {"queryproof-examples": "sft/train.jsonl"}
+JOBS = {
+    "pilot": (EXAMPLES, []),
+    "sft": (EXAMPLES, []),
+    "grpo_pilot": (
+        {
+            "queryproof-grpo": "grpo/grpo.jsonl",
+            "queryproof-databases": "bundle/queryproof-train.zip",
+        },
+        ["queryproof-sft"],
+    ),
+}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("job", choices=["pilot", "sft"])
+    parser.add_argument("job", choices=JOBS)
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--kaggle", default="kaggle", help="path to the Kaggle command")
     parser.add_argument("--new-data", action="store_true", help="upload changed examples again")
@@ -76,7 +90,9 @@ def main() -> None:
         cwd=ROOT,
         check=True,
     )
-    upload("queryproof-examples", args.data_dir / "sft" / "train.jsonl", args.new_data)
+    datasets, earlier_jobs = JOBS[args.job]
+    for slug, file in datasets.items():
+        upload(slug, args.data_dir / file, args.new_data)
     upload("queryproof-code", code, replace=True)
 
     folder = staging / args.job
@@ -84,7 +100,7 @@ def main() -> None:
     folder.mkdir()
     start = (ROOT / "kaggle_jobs" / "start.py").read_text(encoding="utf-8")
     (folder / "start.py").write_text(start.replace('JOB = "pilot"', f'JOB = "{args.job}"'), "utf-8")
-    slug = f"queryproof-{args.job}"
+    slug = f"queryproof-{args.job.replace('_', '-')}"
     metadata = {
         "id": f"{user}/{slug}",
         "title": slug,
@@ -95,7 +111,8 @@ def main() -> None:
         "enable_gpu": True,
         "enable_internet": True,
         "machine_shape": "NvidiaTeslaT4",
-        "dataset_sources": [f"{user}/queryproof-examples", f"{user}/queryproof-code"],
+        "dataset_sources": [f"{user}/{name}" for name in (*datasets, "queryproof-code")],
+        "kernel_sources": [f"{user}/{name}" for name in earlier_jobs],
     }
     (folder / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))
     print(kaggle("kernels", "push", "-p", folder))

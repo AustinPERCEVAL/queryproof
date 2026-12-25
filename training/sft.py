@@ -22,11 +22,16 @@ from trl import SFTConfig, SFTTrainer
 IGNORED = -100  # Label for tokens that do not count towards the loss.
 
 
-def encode(tokenizer, messages: list[dict[str, str]], reply: str) -> dict[str, list[int]]:
-    """Tokenize the prompt exactly as the server does, and learn only the reply."""
-    prompt = tokenizer.apply_chat_template(
+def render(tokenizer, messages: list[dict[str, str]]) -> str:
+    """Write the prompt exactly as the server does."""
+    return tokenizer.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
     )
+
+
+def encode(tokenizer, messages: list[dict[str, str]], reply: str) -> dict[str, list[int]]:
+    """Tokenize the prompt and learn only the reply."""
+    prompt = render(tokenizer, messages)
     prompt_ids = tokenizer(prompt, add_special_tokens=False)["input_ids"]
     reply_ids = tokenizer(reply, add_special_tokens=False)["input_ids"] + [tokenizer.eos_token_id]
     return {"input_ids": prompt_ids + reply_ids, "labels": [IGNORED] * len(prompt_ids) + reply_ids}

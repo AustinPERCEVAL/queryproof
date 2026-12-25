@@ -1,0 +1,18 @@
+# Phase 5, on Kaggle. Starts from the merged sft-plan model. --reward picks simple or dense.
+max_prompt_tokens: 3584
+lora_rank: 16
+lora_alpha: 32
+trainer:
+  learning_rate: 1.0e-5
+  num_generations: 8
+  per_device_train_batch_size: 8  # Completions per backward pass.
+  gradient_accumulation_steps: 4  # 4 questions, 32 completions per step.
+  max_completion_length: 384
+  temperature: 1.0
+  max_grad_norm: 1.0
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 5
+  logging_steps: 1
+  save_strategy: steps
+  save_steps: 25
+  seed: 0

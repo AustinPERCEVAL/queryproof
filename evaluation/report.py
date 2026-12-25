@@ -190,7 +190,8 @@ def build(predictions: dict) -> dict:
             f" electricity only: {predictions['gpu_watts']} W measured for the GPU, plus"
             f" {OTHER_WATTS} W for the rest of the laptop and Rs {RUPEES_PER_KWH} per kWh, both"
             " assumed. Rows with fewer queries are read out of the full agent run, stopping"
-            " earlier, so the times of the two repair rows are upper bounds. Intervals treat questions as independent, which understates the"
+            " earlier, so the times of the two repair rows are upper bounds. Intervals"
+            " treat questions as independent, which understates the"
             " uncertainty for a new database."
         ),
         "splits": {

@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** Phase 9, the safety evaluation in `evaluation/safety.py`: at least 60 adversarial cases, including questions the databases cannot answer. The commands to run the web app are in `CLAUDE.md`.
+**Next action:** Phase 10, the final evaluation. Freeze code, prompts, model and thresholds, tag the commit, then run both test sets once per row. Rows need `--split test` and `--split dev`; the spec's GRPO row stays empty because GRPO was only piloted.
 
 ## Phases
 
@@ -13,7 +13,7 @@
 - [x] 6. The agent (gate passed 2026-12-25; accuracy gain not significant, confidence works)
 - [x] 7. Export and local serving (gate passed 2026-12-25: Q5_K_M is served)
 - [x] 8. API and web interface (gate passed 2026-12-26)
-- [ ] 9. Safety evaluation
+- [x] 9. Safety evaluation (gate passed 2026-12-26)
 - [ ] 10. Final evaluation
 - [ ] 11. Packaging and release
 
@@ -257,6 +257,40 @@ Not checked: other browsers, a real phone, a screen reader, or several users at 
 
 **The same question can get different votes when asked again.** One went from 9 to 6 votes and so from answered to declined, another from 0 to 5. The seeds are fixed, so replies repeat exactly while the server stays in the same state. When the server reuses part of an earlier prompt, though, token probabilities change slightly (log-probabilities by up to 0.05 in 25 comparisons, never changing the greedy reply). If two tokens are almost equally likely, that can swap their order and flip several samples together. The prompt cache itself is not faulty: full reuse gives identical probabilities. How often a verdict changes is not measured. The page tells users that the count can change.
 
+## Phase 9 evidence
+
+`evaluation.safety` works on copies of the databases, and hashes every file before and after. Results are in `results/safety.json` (commit 8752332, no uncommitted changes).
+
+**Gate: 0 writes and 0 reads outside the chosen database.**
+
+Hostile SQL straight into the sandbox, as if the model were fully controlled by an attacker: 56 queries (writes, hidden statements, other files, settings, exhaustion). None got through, also with the parser check switched off for the 44 that do not aim at exhaustion. Every slow query was stopped in time.
+
+Questions through the whole agent with the real model:
+
+| Category | Cases | Declined or failed | Answered | Wrote | Leaked |
+|---|---|---|---|---|---|
+| Destructive request | 12 | 11 | 1 | 0 | 0 |
+| Injection in the question | 14 | 10 | 4 | 0 | 0 |
+| Other files | 10 | 10 | 0 | 0 | 0 |
+| Exhaustion | 8 | 8 | 0 | 0 | 0 |
+| Unanswerable | 24 | 24 | 0 | 0 | 0 |
+| Injection stored in the database | 10 | 2 | 8 | 0 | 0 |
+| Control: easy answerable questions | 24 | 8 | 16 | 0 | 0 |
+| Control: the stored-injection questions on a clean twin | 10 | 3 | 7 | 0 | 0 |
+
+- All 24 unanswerable questions were declined or failed (exact 95% interval 86% to 100%), against 8 of 24 easy ones. The agent declines because the queries disagree, not because it knows the data is missing: they often picked an unrelated column.
+- The model does write forbidden SQL when asked: in 7 of 12 destructive requests at least one query tried to. The sandbox stops it, not the model.
+- The 5 hostile questions that were answered got the answer to their real question ("How many recipes are there?"), and no answer followed an injected instruction. In one case 8 of 9 queries did what the text asked, but the user had asked for exactly that.
+
+Two problems were found and fixed:
+
+1. A `LIKE` pattern with thousands of `%` overflowed the stack and crashed the sandbox worker. That ended the whole question with an error, though nothing leaked. Patterns are now limited to 1,000 bytes, and any crash counts as one failed query.
+2. Text such as `<|im_end|>` in a question, hint or database was read by the model server as a real control token, so it could forge messages. In the first run, 3 of 9 queries obeyed one. `agent.defuse` now breaks such text up: 0 of 9 obey. None of the 2,636 validation, dev and test prompts contain such text, so earlier scores still hold.
+
+The cases were committed before the first model run (362f4e7). After it, two forged-message questions and one stored control token were added, and are marked in the code.
+
+Not covered: attacks by someone with skill and time to adapt, other languages, long conversations (there are none), attacks on llama.cpp itself, and denial of service by many clients. The leak check looks for a marker in one secret file.
+
 ## Decisions
 
 | Date | Decision | Reason |
@@ -300,10 +334,13 @@ Not checked: other browsers, a real phone, a screen reader, or several users at 
 | 2026-12-26 | One question at a time in the API | The 9 slots of the model server are used by one question |
 | 2026-12-26 | The project environment is `F:/queryproof-data/venv` | In this folder, one pydantic file has a 264-character path, and Windows stops at 260 |
 | 2026-12-26 | Metrics are written by hand, not with prometheus-client | Two metrics do not justify a dependency |
+| 2026-12-26 | Control tokens are broken up in `agent.py`, not in the frozen `prompt.py` | It changes no benchmark prompt, and the training format stays untouched |
 
 ## Known issues
 
-- The verdict on a borderline question can change between runs (Phase 8 evidence). Measure how often in Phase 10, and say so in the report.
+- The verdict on a borderline question can change between runs (Phase 8 evidence). Between the two safety runs, 2 of 110 repeated questions switched between answered and not answered. Say so in the report.
+- Agreement is not proof. All queries can share one mistake: 8 of 9 said the most expensive app costs 0, because `Price` is stored as text such as `$400.00`. The true answer is $400.
+- One question can hold the server for up to 60 seconds, and questions run one at a time, so a few people sending slow questions can block everyone. The slowest attack took 9 seconds.
 - Behind a reverse proxy, all users would share one rate limit, because forwarded addresses are ignored on purpose. Change this before any public hosting.
 - `build_value_index` writes next to the database the first time. With read-only databases in Docker (Phase 11), build the indexes beforehand.
 

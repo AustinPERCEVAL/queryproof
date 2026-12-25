@@ -21,9 +21,9 @@ BUDGET_SECONDS = 60.0
 QUERY_SECONDS = 15.0
 MAX_TOKENS = 512
 TEMPERATURE = 1.0
-# Fitted on validation for this model, SAMPLES and REPAIRS by evaluation/calibration.py, which
-# writes them to results/agent-val.json. Fit again when any of those change.
-SLOPE, INTERCEPT = 3.450, -1.633
+# Fitted on validation for sft-plan-q5_k_m, SAMPLES and REPAIRS by evaluation/calibration.py,
+# which writes them to results/agent-val-q5_k_m.json. Fit again when any of those change.
+SLOPE, INTERCEPT = 4.002, -2.040
 THRESHOLD = 8 / 9
 
 # Takes messages, and `temperature`, `seed`, `n`, `max_tokens` and `timeout` by keyword.

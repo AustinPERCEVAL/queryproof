@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** Phase 7: make Q4_K_M and Q5_K_M versions of `sft-plan`, and compare them with Q8_0 on validation for accuracy, size, memory and speed. A different quantization changes the votes, so refit the confidence for the version that is chosen.
+**Next action:** Phase 8, the FastAPI service and web page around `queryproof.agent.answer`, served by `sft-plan-q5_k_m.gguf`. Read the framework documentation first. Keep one warm `Sandbox` per worker, because starting one is not covered by the time budget.
 
 ## Phases
 
@@ -11,7 +11,7 @@
 - [x] 4. Supervised fine-tuning (gate passed 2026-12-25: validation 37.6% to 66.1%)
 - [ ] 5. Reinforcement learning with GRPO (stopped after a working pilot, by the user's choice on 2026-12-25; no full run, no proven gain)
 - [x] 6. The agent (gate passed 2026-12-25; accuracy gain not significant, confidence works)
-- [ ] 7. Export and local serving
+- [x] 7. Export and local serving (gate passed 2026-12-25: Q5_K_M is served)
 - [ ] 8. API and web interface
 - [ ] 9. Safety evaluation
 - [ ] 10. Final evaluation
@@ -213,6 +213,37 @@ The agent (`src/queryproof/agent.py`) writes one greedy query and 8 samples at t
 
 Limits: the number of samples, repairs and the threshold were all picked on the same 604 questions. Only temperature 1.0 was tried. Times for fewer than 8 samples in the JSON are upper bounds. Validation has almost no unanswerable questions, so declining on those is untested until Phase 9.
 
+## Phase 7 evidence
+
+**Gate passed: `sft-plan-q5_k_m.gguf` is the served model.** It ran 604 agent questions on the laptop without running out of memory. Its accuracy loss against Q8_0 is 0.8 points, within the limit of 1 point that was set before measuring.
+
+| | Q8_0 | **Q5_K_M** | Q4_K_M |
+|---|---|---|---|
+| File | 2,012 MB | 1,417 MB | 1,285 MB |
+| Peak GPU memory, 9 slots, 49,152 context | 2,873 MiB | 2,303 MiB | 2,177 MiB |
+| Writing speed, one request | 64 tokens/s | 85 tokens/s | 91 tokens/s |
+| Greedy, official | 65.1% | 64.2% | 61.3% |
+| Greedy, strict | 56.6% | 56.1% | 54.1% |
+| Change against Q8_0, official | | -0.8 (-2.5 to +0.8), p = 0.46 | **-3.8 (-6.3 to -1.3), p = 0.004** |
+| Greedy p50 / p95 | 2.2 / 4.8 s | 1.8 / 3.4 s | 1.6 / 3.1 s |
+| Agent, official | 66.6% | 65.7% | not measured |
+| Agent, strict | 58.1% | 57.1% | not measured |
+| Agent p50 / p95 | 5.5 / 11.6 s | 4.6 / 9.5 s | not measured |
+| Answered at 8 of 9, and official accuracy there | 40%, 82.3% | 41%, 83.9% | not measured |
+| Area under risk-coverage curve | 0.197 | 0.187 | not measured |
+
+Files: `results/laptop-speed.json`, `quantization.json`, `agent-val.json`, `agent-val-q5_k_m.json`. All on an RTX 3050 Ti Laptop GPU, one question at a time.
+
+- Agent with Q5 against Q8: -0.8 points official (-2.6 to +1.0, p = 0.47), -1.0 strict (p = 0.36). The data cannot rule out a loss of up to 2.6 points.
+- Voting adds 1.5 points with Q5 too, again not significant (p = 0.14).
+- With Q5, 7 of 9 votes also meets the 80% target: 53% answered, 81.3% correct. The user's choice of 8 of 9 was kept.
+- On databases left out of the fit, the target rule gave 78.5% at 58% coverage, and the calibration error is 0.031.
+- Chat template and tokens are identical between the training code and the server for 101 validation prompts in all three versions, and all stop at `<|im_end|>`, the token used in training.
+- Q8_0 rebuilt from the adapter's merged model has the same SHA-256 as before.
+- Memory and speed come from 14 questions, including the two with the longest prompts.
+
+Not measured: speed with several users at once, and running without a GPU.
+
 ## Decisions
 
 | Date | Decision | Reason |
@@ -250,6 +281,7 @@ Limits: the number of samples, repairs and the threshold were all picked on the 
 | 2026-12-25 | 9 candidates | Best risk-coverage area of the sizes tried (0.245 with 3, 0.213 with 5, 0.201 with 7, 0.197 with 9), and all samples run in one batch |
 | 2026-12-25 | Confidence is a logistic curve over agreement, fitted to the official metric | Two numbers in `agent.py`, no new dependency. Candidates lost to the time limit count against the answer |
 | 2026-12-25 | The agent answers at 8 of 9 votes | The user's choice, given the table in "Phase 6 evidence" |
+| 2026-12-25 | Serve Q5_K_M | The smallest version within 1 point of Q8_0, a rule set before measuring. Q4_K_M loses significantly. Q8_0 also fits, if the accuracy matters more than about 1 s per answer |
 | 2026-12-25 | `timeout` in `llm.complete` now covers all retries | Otherwise retries could run past the agent's time budget |
 
 ## Known issues

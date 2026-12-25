@@ -253,7 +253,7 @@ Limits: the number of samples, repairs and the threshold were all picked on the 
 
 ## Known issues
 
-- The spec and README describe a self-correcting system trained with GRPO. As built, repair is off and GRPO was only piloted. Correct these claims before release.
+- The spec and the `pyproject.toml` description promise a self-correcting system, and the spec one trained with GRPO. As built, repair is off and GRPO was only piloted. Correct these claims before release.
 - Some GRPO rewards go to wrong queries that return the right single value by luck. The strict comparison cannot see this. Recheck samples in the full runs.
 - GRPO saves `final` only when all steps finish. After a time limit, use the last checkpoint.
 - The Hub kernels are extra code downloaded from Hugging Face at run time. They run only on Kaggle, never on this PC.

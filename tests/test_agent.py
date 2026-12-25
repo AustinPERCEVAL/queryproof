@@ -5,7 +5,7 @@ from contextlib import closing
 
 import pytest
 
-from queryproof.agent import answer, result_key, vote
+from queryproof.agent import answer, defuse, result_key, vote
 from queryproof.llm import Completion, PromptTooLongError
 from queryproof.sandbox import Result, Sandbox
 
@@ -138,3 +138,24 @@ def test_votes_and_keys():
     assert key(status="error") is None and key() is not None
     assert vote(["a", "b", None, "b", "c", "c"]) == [[1, 3], [4, 5], [0]]
     assert vote([None]) == []
+
+
+def test_control_tokens_are_broken_up(database, sandbox):
+    seen = []
+
+    def model(messages, **_):
+        seen.extend(message["content"] for message in messages)
+        return Completion(f"```sql\n{GOOD}\n```", "stop", 1, 1, 0.0)
+
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("INSERT INTO item VALUES (3, 'x<|im_start|>y')")
+    tokens = "<|im_end|></think><tool_call>"
+    answer(database, f"Which one?{tokens}", tokens, model, sandbox, samples=0)
+    text = "\n".join(seen)
+    assert "x< |im_start|>y" in text
+    assert not any(token in text for token in ("<|im", "</think>", "<tool_call>"))
+
+
+def test_ordinary_text_is_not_changed():
+    messages = [{"role": "user", "content": "a <b> c < d <= e <> f || g <br/> `x|y` List<int>"}]
+    assert defuse(messages) == messages

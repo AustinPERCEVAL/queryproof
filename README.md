@@ -17,10 +17,10 @@ uv run ruff format --check .
 
 ## Run it
 
-Serve the model with [llama.cpp](https://github.com/ggml-org/llama.cpp), then start the web app and open http://127.0.0.1:8000. The databases on offer are listed in [configs/databases.json](configs/databases.json).
+Serve the model with [llama.cpp](https://github.com/ggml-org/llama.cpp), keeping `--reasoning off` so that prompts look as they did in training, then start the web app and open http://127.0.0.1:8000. The databases on offer are listed in [configs/databases.json](configs/databases.json).
 
 ```sh
-llama-server -m sft-plan-q5_k_m.gguf --alias sft-plan-q5_k_m --port 8080 -ngl all -c 49152 -np 9 --kv-unified --chat-template-kwargs '{"enable_thinking":false}'
+llama-server -m sft-plan-q5_k_m.gguf --alias sft-plan-q5_k_m --port 8080 -ngl all -c 49152 -np 9 --kv-unified --reasoning off
 uv run python -m queryproof.api --databases path/to/train_databases --base-url http://127.0.0.1:8080/v1 --model sft-plan-q5_k_m --traces traces.sqlite
 ```
 

@@ -4,6 +4,7 @@ The agent sees only the question, the hint and the database. It never sees a gol
 """
 
 import math
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Hashable
@@ -25,6 +26,8 @@ TEMPERATURE = 1.0
 # which writes them to results/agent-val-q5_k_m.json. Fit again when any of those change.
 SLOPE, INTERCEPT = 4.002, -2.040
 THRESHOLD = 8 / 9
+# Text that Qwen reads as a control token, such as the end of a message.
+CONTROL_TOKEN = re.compile(r"<(?=\|[a-z_]+\|>|/?(?:think|tool_call|tool_response|tts_\w+)>)")
 
 # Takes messages, and `temperature`, `seed`, `n`, `max_tokens` and `timeout` by keyword.
 Model = Callable[..., Completion]
@@ -100,7 +103,7 @@ def answer(
             out.out_of_time = True
             return []
         try:
-            reply = model(messages, max_tokens=MAX_TOKENS, timeout=remaining(), **settings)
+            reply = model(defuse(messages), max_tokens=MAX_TOKENS, timeout=remaining(), **settings)
         except TimeoutError:
             out.out_of_time = True
             return []
@@ -152,6 +155,11 @@ def answer(
 
     out.groups = vote([result_key(c[-1].result) for c in out.candidates])
     return out
+
+
+def defuse(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Break up control tokens in questions and stored text, so that they cannot forge messages."""
+    return [m | {"content": CONTROL_TOKEN.sub("< ", m["content"])} for m in messages]
 
 
 def repair_messages(attempt: Attempt) -> list[dict[str, str]]:

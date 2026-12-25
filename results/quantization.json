@@ -1,0 +1,173 @@
+{
+ "sft-plan-q8_0": {
+  "settings": {
+   "split": "validation",
+   "model": "sft-plan-q8_0",
+   "revision": "ffcc554d64325cbfab15044684683fadfbb68ccf648307777450b5500e329b72",
+   "samples": 8,
+   "repairs": 2,
+   "budget": 60.0,
+   "temperature": 1.0,
+   "max_tokens": 512,
+   "query_seconds": 15.0,
+   "started": "2026-12-25T11:44:02+00:00",
+   "commit": "505a9174ff03b663707372962a37e76c9a020ff7",
+   "uncommitted_changes": false
+  },
+  "greedy": {
+   "answered": 0.9271523178807947,
+   "seconds": {
+    "p50": 2.24,
+    "p95": 4.8
+   },
+   "official": {
+    "accuracy": 0.6506622516556292,
+    "interval": [
+     0.6125827814569537,
+     0.6887417218543046
+    ],
+    "against_greedy": {
+     "difference": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 0,
+     "p_value": 1.0
+    }
+   },
+   "strict": {
+    "accuracy": 0.5662251655629139,
+    "interval": [
+     0.5264900662251656,
+     0.6059602649006622
+    ],
+    "against_greedy": {
+     "difference": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "fixed": 0,
+     "broken": 0,
+     "p_value": 1.0
+    }
+   }
+  }
+ },
+ "sft-plan-q5_k_m": {
+  "settings": {
+   "split": "validation",
+   "model": "sft-plan-q5_k_m",
+   "revision": "c8f4702b95cde37fc61ecf55e5c86bd2c0def59f72e327c3cd53953c29e21733",
+   "samples": 0,
+   "repairs": 0,
+   "budget": 60.0,
+   "temperature": 1.0,
+   "max_tokens": 512,
+   "query_seconds": 15.0,
+   "started": "2026-12-25T13:29:10+00:00",
+   "commit": "a20b8be2f6c7ad1e019084a47e6e532b8f07a7d2",
+   "uncommitted_changes": false
+  },
+  "greedy": {
+   "answered": 0.9288079470198676,
+   "seconds": {
+    "p50": 1.77,
+    "p95": 3.41
+   },
+   "official": {
+    "accuracy": 0.6423841059602649,
+    "interval": [
+     0.6043046357615894,
+     0.6804635761589404
+    ],
+    "against_greedy": {
+     "difference": -0.008278145695364239,
+     "interval": [
+      -0.024834437086092714,
+      0.008278145695364239
+     ],
+     "fixed": 12,
+     "broken": 17,
+     "p_value": 0.45825831964612007
+    }
+   },
+   "strict": {
+    "accuracy": 0.5612582781456954,
+    "interval": [
+     0.5215231788079471,
+     0.6009933774834437
+    ],
+    "against_greedy": {
+     "difference": -0.004966887417218543,
+     "interval": [
+      -0.019867549668874173,
+      0.008278145695364239
+     ],
+     "fixed": 8,
+     "broken": 11,
+     "p_value": 0.6476058959960938
+    }
+   }
+  }
+ },
+ "sft-plan-q4_k_m": {
+  "settings": {
+   "split": "validation",
+   "model": "sft-plan-q4_k_m",
+   "revision": "313f47383d09f23736c118d372dc783e92d22463ff543cf600a71c2c04e9b030",
+   "samples": 0,
+   "repairs": 0,
+   "budget": 60.0,
+   "temperature": 1.0,
+   "max_tokens": 512,
+   "query_seconds": 15.0,
+   "started": "2026-12-25T13:49:10+00:00",
+   "commit": "a20b8be2f6c7ad1e019084a47e6e532b8f07a7d2",
+   "uncommitted_changes": false
+  },
+  "greedy": {
+   "answered": 0.9205298013245033,
+   "seconds": {
+    "p50": 1.63,
+    "p95": 3.07
+   },
+   "official": {
+    "accuracy": 0.6125827814569537,
+    "interval": [
+     0.5745033112582781,
+     0.652317880794702
+    ],
+    "against_greedy": {
+     "difference": -0.0380794701986755,
+     "interval": [
+      -0.06291390728476821,
+      -0.013245033112582781
+     ],
+     "fixed": 18,
+     "broken": 41,
+     "p_value": 0.0037937056353716074
+    }
+   },
+   "strict": {
+    "accuracy": 0.5413907284768212,
+    "interval": [
+     0.5016556291390728,
+     0.5811258278145696
+    ],
+    "against_greedy": {
+     "difference": -0.024834437086092714,
+     "interval": [
+      -0.046357615894039736,
+      -0.0033112582781456954
+     ],
+     "fixed": 14,
+     "broken": 29,
+     "p_value": 0.03153949735315109
+    }
+   }
+  }
+ }
+}

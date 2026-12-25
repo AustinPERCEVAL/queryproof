@@ -5,8 +5,8 @@ lora_alpha: 32
 trainer:
   learning_rate: 1.0e-5
   num_generations: 8
-  per_device_train_batch_size: 8  # Completions per backward pass.
-  gradient_accumulation_steps: 4  # 4 questions, 32 completions per step.
+  per_device_train_batch_size: 4  # Completions per backward pass.
+  gradient_accumulation_steps: 8  # 4 questions, 32 completions per step.
   max_completion_length: 384
   temperature: 1.0
   max_grad_norm: 1.0

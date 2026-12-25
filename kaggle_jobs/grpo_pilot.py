@@ -3,7 +3,6 @@
 1. Merge the fine-tuned adapter and serve it with vLLM on GPU 1.
 2. Check its validation accuracy, then sample 8 answers for some training questions.
 3. Train 50 GRPO steps on GPU 0 with that server, then check validation again.
-4. Time a few steps without a server, with two ways of generating on the training GPU.
 
 Writes `report.json`, logs and all sampled replies. A failed part is reported, not fatal.
 """
@@ -38,7 +37,7 @@ SCRATCH = Path("/tmp")  # noqa: S108 - Kaggle's scratch disk, not saved as outpu
 DATA, MODEL = SCRATCH / "data", SCRATCH / "sft-plan"
 URL = "http://127.0.0.1:8000"
 ADAPTER_SHA256 = "c12bc3b8a9df71d47b42f71f85e746a485fec2521b273ba712ac1cef195d29eb"
-QUESTIONS, SAMPLES, STEPS, SHORT_STEPS = 300, 8, 50, 6
+QUESTIONS, SAMPLES, STEPS = 300, 8, 50
 
 report = {}
 
@@ -84,7 +83,8 @@ def prepare() -> None:
 
 def start_server(*extra: str) -> subprocess.Popen:
     command = [
-        ".venv/bin/vllm", "serve", MODEL, "--port", "8000", "--dtype", "half",
+        ".venv/bin/vllm", "serve", MODEL, "--host", "127.0.0.1", "--port", "8000",
+        "--dtype", "half",
         "--max-model-len", "4096", "--max-num-seqs", "64", "--gpu-memory-utilization", "0.75",
         "--weight-transfer-config", '{"backend": "nccl"}',
         "--logprobs-mode", "processed_logprobs",
@@ -172,19 +172,15 @@ def sample() -> dict:
     }
 
 
-def train(name: str, gpu: int, reward: str, steps: int, vllm: bool, overrides: dict) -> dict:
-    config = yaml.safe_load(Path("configs/grpo.yaml").read_text())
-    config["trainer"] |= overrides
-    path = WORK / f"{name}.yaml"
-    path.write_text(yaml.safe_dump(config))
+def train(name: str, reward: str, steps: int) -> dict:
     command = [
-        sys.executable, "-m", "training.grpo", "--config", path, "--model", MODEL,
+        sys.executable, "-m", "training.grpo", "--config", "configs/grpo.yaml", "--model", MODEL,
         "--reward", reward, "--data", WORK / "useful.jsonl",
         "--databases", DATA / "train_databases", "--output", WORK / name, "--steps", str(steps),
-        "--max-hours", "1.5", *(["--vllm-url", URL] if vllm else []),
+        "--max-hours", "1.5", "--vllm-url", URL,
     ]  # fmt: skip
     environment = os.environ | {
-        "CUDA_VISIBLE_DEVICES": str(gpu),
+        "CUDA_VISIBLE_DEVICES": "0",
         "USE_HUB_KERNELS": "YES",
         "PYTHONUNBUFFERED": "1",
     }
@@ -237,19 +233,11 @@ def main() -> None:
     if server is not None:
         part("validation_before", validate, "sft-plan-vllm")
         part("sample", sample)
-        part("grpo_vllm", train, "grpo-vllm", 0, "simple", STEPS, True, {})
+        part("grpo_vllm", train, "grpo-vllm", "simple", STEPS)
         # The server got its last weights before the final step, so this is one step behind.
         part("validation_after", validate, "grpo-pilot-vllm")
         server.terminate()
         server.wait()
-    with ThreadPoolExecutor(2) as pool:
-        for gpu, (name, options) in enumerate(
-            {
-                "grpo-generate": {},
-                "grpo-batching": {"use_transformers_continuous_batching": True},
-            }.items()
-        ):
-            pool.submit(part, name, train, name, gpu, "dense", SHORT_STEPS, False, options)
 
 
 if __name__ == "__main__":

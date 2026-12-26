@@ -1,6 +1,7 @@
 ---
 license: apache-2.0
 base_model: Qwen/Qwen3.5-2B
+base_model_relation: finetune
 datasets:
   - birdsql/bird23-train-filtered
 language: en

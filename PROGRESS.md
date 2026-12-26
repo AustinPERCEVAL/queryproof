@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** finish publishing (see "Phase 11 evidence"). The code is on GitHub as a private repository. Open: Hugging Face sign-in by the user, upload of the model, GitHub release with the demo databases, links in the README, and the user's yes before anything becomes public.
+**Next action:** make the GitHub repository and the Hugging Face model public, once the user says yes. Both are uploaded and private: `AustinPERCEVAL/queryproof` with release v1.0, and `AustinPERCEVAL/queryproof-qwen3.5-2b-gguf`. Hugging Face reports the same SHA-256 as the tested model. Afterwards, follow the README from a fresh clone with the public links.
 
 ## Phases
 

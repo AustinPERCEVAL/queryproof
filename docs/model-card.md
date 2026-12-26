@@ -19,7 +19,7 @@ Do not use a single reply unchecked for decisions, and do not run its output on 
 
 ## How to use it
 
-Run it with `--reasoning off`. The prompt format must match training, so use `build_prompt` from the [QueryProof repository](https://github.com/AustinPERCEVAL/queryproof). The model replies with a short plan, then one query in a SQL code block.
+The easiest way is the [QueryProof app](https://github.com/AustinPERCEVAL/queryproof#run-it), which includes the sandbox and the voting. To use the model alone, run it with `--reasoning off`. The prompt format must match training, so use `build_prompt` from the [QueryProof repository](https://github.com/AustinPERCEVAL/queryproof). The model replies with a short plan, then one query in a SQL code block.
 
 ## Training
 

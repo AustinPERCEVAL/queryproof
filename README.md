@@ -25,7 +25,7 @@ What I learned:
 - **Letting the model repair its failed queries** cost up to a minute per question and added nothing significant to voting, so it is off.
 - **Attacks did not get through:** 0 writes and 0 leaks in 56 hostile queries and 78 hostile or unanswerable questions.
 
-All systems, databases and intervals are in [results/final.md](results/final.md). The [report](docs/report.md) explains the method, the failures and the limits. The [model card](docs/model-card.md) describes the model.
+All systems, databases and intervals are in [results/final.md](results/final.md). The [report](docs/report.md) explains the method, the failures and the limits. The [model card](docs/model-card.md) describes the model, which is [on Hugging Face](https://huggingface.co/AustinPERCEVAL/queryproof-qwen3.5-2b-gguf).
 
 ## How it works
 
@@ -43,9 +43,7 @@ The model was fine-tuned with QLoRA on 5,972 BIRD questions, using free Kaggle G
 
 ## Run it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) with about 4 GB of free memory, and two files from the release: `sft-plan-q5_k_m.gguf` and `queryproof-demo-databases.zip`.
-
-> The release is not published yet, so the two files cannot be downloaded at the moment.
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with about 4 GB of free memory, and two files: the [model](https://huggingface.co/AustinPERCEVAL/queryproof-qwen3.5-2b-gguf/resolve/main/sft-plan-q5_k_m.gguf) (1.4 GB) and the [demo databases](https://github.com/AustinPERCEVAL/queryproof/releases/latest/download/queryproof-demo-databases.zip) (28 MB).
 
 1. Make a folder `demo` in this repository. Put the model in it, and extract the zip there, so that you have `demo/sft-plan-q5_k_m.gguf` and `demo/databases/`.
 2. Start it. The first start downloads about 400 MB.

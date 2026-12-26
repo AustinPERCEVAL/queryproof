@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** the user decides when the model becomes public. By the user's choice on 2026-12-26 the GitHub repository is public and the Hugging Face model `AustinPERCEVAL/queryproof-qwen3.5-2b-gguf` is private. When it becomes public: upload `docs/model-card.md` as its README, remove the note about it in the README and the release text, then follow the README from a fresh clone with the public links.
+**Next action:** none open. The code and, since 2026-12-26 by the user's choice, the Hugging Face model `AustinPERCEVAL/queryproof-qwen3.5-2b-gguf` are public.
 
 ## Phases
 
@@ -348,6 +348,8 @@ Decided by the user on 2026-12-26, for publishing:
 
 - Code on GitHub as `AustinPERCEVAL/queryproof`, the model on Hugging Face, the demo databases as a file of the GitHub release.
 - The public history hides the author's email address and leaves out `CLAUDE.md`. It is a filtered copy, so commit names differ. `results/commits.md` matches them.
+
+Model made public on 2026-12-26. The README was then followed as a visitor would: fresh clone, model and databases from the public links (both checksums match), image built without cache, `docker compose up` with `QUERYPROOF_PORT=8010`. The page opened, `retail_world` was answered (8 of 9 agreed, 23 seconds) and `college_completion` declined (4 of 9, 30 seconds). The llama.cpp image was already on this PC, so its download was not tested.
 
 ## After release: new interface (2026-12-26)
 

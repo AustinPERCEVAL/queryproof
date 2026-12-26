@@ -54,7 +54,7 @@ You need [Docker](https://docs.docker.com/get-started/get-docker/) with about 4 
 
 3. When it says `Uvicorn running`, open http://127.0.0.1:8000.
 
-Without a GPU, a question took 11 to 28 seconds on a laptop with an Intel i7-11800H. With an NVIDIA GPU, use this instead. It downloads 2.7 GB, and this container has not been tested yet:
+Without a GPU, a question took 11 to 30 seconds on a laptop with an Intel i7-11800H. With an NVIDIA GPU, use this instead. It downloads 2.7 GB, and this container has not been tested yet:
 
 ```sh
 docker compose -f compose.yaml -f compose.gpu.yaml up

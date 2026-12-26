@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** make the GitHub repository and the Hugging Face model public, once the user says yes. Both are uploaded and private: `AustinPERCEVAL/queryproof` with release v1.0, and `AustinPERCEVAL/queryproof-qwen3.5-2b-gguf`. Hugging Face reports the same SHA-256 as the tested model. Afterwards, follow the README from a fresh clone with the public links.
+**Next action:** the user decides when the model becomes public. By the user's choice on 2026-12-26 the GitHub repository is public and the Hugging Face model `AustinPERCEVAL/queryproof-qwen3.5-2b-gguf` is private. When it becomes public: upload `docs/model-card.md` as its README, remove the note about it in the README and the release text, then follow the README from a fresh clone with the public links.
 
 ## Phases
 

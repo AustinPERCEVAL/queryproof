@@ -99,4 +99,4 @@ uv run ruff format --check .
 
 ## Licences
 
-The code is under the [MIT licence](LICENSE). The model is based on [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) (Apache 2.0). Questions and databases come from [BIRD](https://bird-bench.github.io) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This project filters and splits the training questions, and adds an index to the demo databases. Those keep the same licence. Sources and checksums are in [data/manifest.json](data/manifest.json).
+The code is under the [MIT licence](LICENSE). The model is based on [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) (Apache 2.0). Questions and databases come from [BIRD](https://bird-bench.github.io) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This project filters and splits the training questions, and adds an index to the demo databases. Those keep the same licence. The web pages use the [Geist](https://github.com/vercel/geist-font) typeface (SIL Open Font License) and [Lucide](https://lucide.dev) icons (ISC). Sources and checksums of the data are in [data/manifest.json](data/manifest.json).

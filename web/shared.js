@@ -25,7 +25,7 @@ export async function showHealth() {
     // Shown as not running.
   }
   line.className = `health ${up ? "up" : "down"}`;
-  line.textContent = up ? "Model running on this computer" : "Model is not running";
+  line.textContent = up ? "Model running" : "Model is not running";
 }
 
 export async function getJson(url, options) {
@@ -98,17 +98,16 @@ function niceTicks(low, high) {
 }
 
 // `series` is a list of {name, values}. `mark` is an optional {index, text} for a dashed line.
-export function lineChart(labels, series, { name, format = amount, mark } = {}) {
+export function lineChart(labels, series, { name, format = amount, mark, height = 260 } = {}) {
   const box = el("div", { className: "line-chart", role: "img", "aria-label": name });
   const tip = el("div", { className: "tip", hidden: true });
   const all = series.flatMap((line) => line.values).filter((value) => value !== null);
   const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all));
-  const height = 260;
 
   function draw() {
     const width = box.clientWidth;
     if (!width) return;
-    const inside = { left: 8 + 7 * Math.max(...ticks.map((tick) => format(tick).length)), right: width - 16, top: 28, bottom: height - 28 };
+    const inside = { left: 10 + 8 * Math.max(...ticks.map((tick) => format(tick).length)), right: width - 16, top: 28, bottom: height - 28 };
     const x = (i) => inside.left + ((inside.right - inside.left) * i) / Math.max(1, labels.length - 1);
     const y = (value) => inside.bottom - ((inside.bottom - inside.top) * (value - ticks[0])) / (ticks.at(-1) - ticks[0]);
     const chart = svg("svg", { width, height, "aria-hidden": "true" });

@@ -351,9 +351,9 @@ Decided by the user on 2026-12-26, for publishing:
 
 ## After release: new interface (2026-12-26)
 
-The web pages were redesigned at the user's request, and `web/how.html` was added. It walks through two real questions, recorded by `evaluation/example.py` in `web/examples.json`, and explains the ideas behind the project. Prompts, model, agent and results did not change.
+The web pages were redesigned twice at the user's request, and `web/how.html` was added. The second design follows two dark references from the user. `web/scene.js` draws nine strands of light with WebGL. They stand for the nine queries: strands whose queries got the same result run together, others split off, and failed ones end. On an answer they show the real votes. `web/how.html` walks through two real questions, recorded by `evaluation/example.py` in `web/examples.json`. Prompts, model, agent and results did not change.
 
-Checked in Edge and the app's browser: answered, declined, failed and model-off states, light and dark, 1440, 1180, 1024, 768 and 375 pixels wide without sideways scrolling, arrow keys in the tabs, and text contrast. Not checked: Firefox, Safari, a real phone and a screen reader.
+Checked in Edge and the app's browser: answered, declined, failed and model-off states, 320 to 1920 pixels wide without sideways scrolling, arrow keys in the tabs, text contrast, no WebGL, and reduced motion (the strands stand still). Not checked: Firefox, Safari, a real phone and a screen reader. The pages are dark only.
 
 ## Decisions
 

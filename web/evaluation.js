@@ -1,3 +1,4 @@
+import { poses, startScene } from "./scene.js";
 import { el, getJson, lineChart, percent, showHealth } from "./shared.js";
 
 const report = document.getElementById("report");
@@ -22,7 +23,13 @@ function figures(one, className = "") {
     ["Right if it always answered", percent(one.app.official.accuracy, 1), "With no declining"],
     ["Before training", percent(one.base.official.accuracy, 1), "Same model, one query"],
   ];
-  return el("dl", { className: `figures card ${className}` }, ...items.map(([name, value, note]) => el("div", {}, el("dt", {}, name), el("dd", { className: "big" }, value), el("dd", {}, note))));
+  const list = el("dl", { className: `figures ${className}` }, ...items.map(([name, value, note]) => el("div", { className: "card" }, el("dt", {}, name), el("dd", { className: "figure" }, value), el("dd", {}, note))));
+  if (className) {
+    const canvas = el("canvas", { "aria-hidden": "true" });
+    list.firstChild.prepend(canvas);
+    startScene(canvas, poses.votes([0, 0, 0, 0, 0, 0, 0, 0, 1]), { reach: 0.4 });
+  }
+  return list;
 }
 
 function show(data) {
@@ -32,9 +39,9 @@ function show(data) {
   const labels = levels.map(({ votes: needed }) => String(needed));
   const [standard, hard] = tests;
   report.replaceChildren(
-    el("header", {},
+    el("header", { className: "page-title" },
       el("h1", {}, `Right ${percent(standard.declining.accuracy)} of the time when it answers`),
-      el("p", { className: "lead" }, "Two public tests on databases the model never saw in training. Each was run once, after all code and settings were frozen.")),
+      el("p", {}, "Two public tests on databases the model never saw in training. Each was run once, after all code and settings were frozen.")),
 
     part("Standard BIRD test", `${standard.questions.toLocaleString("en")} questions, each with a short hint about the data.`, figures(standard, "main")),
 

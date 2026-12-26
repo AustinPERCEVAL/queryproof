@@ -1,4 +1,4 @@
-// Shows a reply from the API: the verdict, the nine marks, and tabs with the result and the queries.
+// Shows a reply from the API: the outcome with its votes, the result, and the nine queries.
 import { barChart, el, icon, lineChart, percent, table } from "./shared.js";
 
 const letter = (group) => String.fromCharCode(65 + group);
@@ -20,7 +20,7 @@ export function sqlCode(sql) {
   return el("code", {}, ...parts, sql.slice(end));
 }
 
-const mark = (group) => el("span", { className: group === 0 ? "mark top-group" : "mark" }, group === null ? "×" : letter(group));
+const mark = (group) => el("span", { className: `mark ${group === 0 ? "top-group" : group === null ? "none" : ""}` }, group === null ? "×" : letter(group));
 
 // Queries with the same result share a letter, and a cross did not run.
 export function marks(groups) {
@@ -32,26 +32,22 @@ export function marks(groups) {
   return el("div", { className: "marks", role: "img", "aria-label": summary.join(", ") }, ...[...groups].sort((a, b) => order(a) - order(b)).map(mark));
 }
 
-export const waitingMarks = (count) =>
-  el("div", { className: "marks", "aria-hidden": "true" }, ...Array.from({ length: count }, () => el("span", { className: "mark" })));
-
 export const groupsOf = (reply) => [...reply.attempts.map((attempt) => attempt.group), ...Array(reply.planned - reply.attempts.length).fill(null)];
 
-export function verdict(kind, title, text, squares) {
+export function verdict(kind, title, text) {
   const name = { answered: "check", declined: "alert", failed: "cross", waiting: "database" }[kind];
-  return el("div", { className: `verdict ${kind}` }, icon(name), el("div", {}, el("strong", {}, title), el("p", {}, ...[text].flat())), squares);
+  return el("div", { className: `verdict ${kind}` }, icon(name), el("div", {}, el("strong", {}, title), el("p", {}, ...[text].flat())));
 }
 
 export function verdictOf(reply) {
-  const squares = marks(groupsOf(reply));
-  if (reply.status === "answered") {
-    return verdict("answered", "High confidence", `${reply.votes} of ${reply.planned} queries agree. Answers like this are right about ${percent(reply.confidence)} of the time.`, squares);
-  }
-  if (reply.status === "declined") {
-    return verdict("declined", "No answer, not sure enough", `At most ${reply.votes} of ${reply.planned} queries agree, and ${reply.votes_needed} are needed. The best guess would be right only about ${percent(reply.confidence)} of the time.`, squares);
-  }
-  return verdict("failed", "No answer, the queries failed", reply.attempts.length ? `None of the ${reply.attempts.length} queries ran.` : "Time ran out before the first query was written.", squares);
+  if (reply.status === "answered") return verdict("answered", "High confidence", `Answers with this many votes are right about ${percent(reply.confidence)} of the time.`);
+  if (reply.status === "declined") return verdict("declined", "No answer, not sure enough", `${reply.votes_needed} of ${reply.planned} queries must agree. The best guess would be right only about ${percent(reply.confidence)} of the time.`);
+  return verdict("failed", "No answer, the queries failed", reply.attempts.length ? `None of the ${reply.attempts.length} queries ran.` : "Time ran out before the first query was written.");
 }
+
+export const tally = (reply) => el("div", { className: "tally" },
+  el("p", { className: "figure" }, String(reply.votes), el("small", {}, ` of ${reply.planned}`)),
+  el("p", { className: "quiet" }, reply.votes ? "queries agree" : "queries ran"));
 
 export function code(sql) {
   const words = el("span", {}, "Copy");
@@ -66,7 +62,7 @@ export function code(sql) {
     setTimeout(() => (words.textContent = "Copy"), 2000);
   });
   return el("div", { className: "sql" },
-    el("div", { className: "sql-top" }, el("span", { className: "small" }, "SQLite, read-only"), copy),
+    el("div", { className: "sql-top" }, el("span", {}, "SQLite, read-only"), copy),
     el("pre", { tabIndex: 0, "aria-label": "SQL" }, sqlCode(sql)));
 }
 
@@ -99,40 +95,41 @@ export function attemptsList(reply, ran = true) {
   // Attempts with the same SQL also have the same result, so show them together.
   const same = Map.groupBy(reply.attempts.keys(), (i) => reply.attempts[i].sql ?? `no SQL ${i}`);
   const groups = [...same.values()].sort((a, b) => (reply.attempts[a[0]].group ?? 99) - (reply.attempts[b[0]].group ?? 99));
-  return el("ol", { className: "attempts" }, ...groups.map((numbers) => {
+  return el("ol", { className: "attempts" }, ...groups.map((numbers, first) => {
     const attempt = reply.attempts[numbers[0]];
-    const name = `${numbers.length > 1 ? "Queries" : "Query"} ${numbers.map((i) => i + 1).join(", ")}`;
-    const outcome = attempt.status === "ok"
-      ? `Result ${letter(attempt.group)}, ${attempt.rows.toLocaleString("en")} ${attempt.rows === 1 ? "row" : "rows"}`
-      : `${WHY_IT_FAILED[attempt.status]}: ${attempt.message}`;
-    return el("li", {},
-      el("div", { className: "attempt-top" }, ran ? mark(attempt.group) : null, el("h3", {}, name), ran ? el("span", { className: "quiet" }, outcome) : null),
-      attempt.plan ? el("p", { className: "quiet plan" }, attempt.plan) : null,
-      attempt.sql ? el("pre", { tabIndex: 0, "aria-label": name }, sqlCode(attempt.sql)) : null);
+    const name = numbers.length === reply.planned ? `All ${reply.planned} queries` : `${numbers.length > 1 ? "Queries" : "Query"} ${numbers.map((i) => i + 1).join(", ")}`;
+    const failed = attempt.status !== "ok";
+    const outcome = failed ? WHY_IT_FAILED[attempt.status] : `${attempt.rows.toLocaleString("en")} ${attempt.rows === 1 ? "row" : "rows"}`;
+    return el("li", {}, el("details", { open: !ran && first === 0 },
+      el("summary", {}, ran ? mark(attempt.group) : null, el("span", {}, el("b", {}, name), ran ? el("span", { className: "quiet" }, ` ${outcome}`) : null)),
+      el("div", { className: "inside" },
+        ran && failed ? el("p", {}, attempt.message) : null,
+        attempt.plan ? el("p", { className: "quiet plan" }, attempt.plan) : null,
+        attempt.sql ? el("pre", { tabIndex: 0, "aria-label": name }, sqlCode(attempt.sql)) : null)));
   }));
 }
 
-function attemptsPanel(reply) {
+export function queriesCard(reply) {
   const missing = reply.planned - reply.attempts.length;
-  return [
-    el("p", { className: "quiet" }, `The model wrote ${reply.attempts.length} queries. Each one ran with read-only access, so nothing in the database can change. `
-      + "Queries with the same result share a letter. Asking again can give a different count, because the model writes with some randomness."),
-    missing || reply.out_of_time ? el("p", { className: "note" }, "Time ran out before every query was finished. Unfinished queries count as disagreeing.") : null,
-    attemptsList(reply),
-  ];
+  return el("section", { className: "card queries", "aria-label": "The queries" },
+    el("header", { className: "card-top" }, el("h3", {}, `The ${reply.attempts.length} queries`), icon("table")),
+    el("p", { className: "quiet" }, "Same letter, same result. The votes can differ when you ask again, because the model writes with some randomness."),
+    missing || reply.out_of_time ? el("p", { className: "quiet" }, "Time ran out before every query was finished. Unfinished ones count as disagreeing.") : null,
+    attemptsList(reply));
 }
 
-export const option = (reply, i) => el("section", { className: "option", "aria-label": `Result ${letter(i)}` },
-  el("h3", {}, mark(i), `From ${reply.alternatives[i].votes} of ${reply.planned} queries`),
+const option = (reply, i) => el("section", { className: "option", "aria-label": `Result ${letter(i)}` },
+  el("h4", {}, mark(i), `${reply.alternatives[i].votes} of ${reply.planned} queries`),
   ...resultTable(reply.alternatives[i].result),
   el("details", {}, el("summary", {}, "SQL"), code(reply.alternatives[i].sql)));
 
 let made = 0;
 function tabs(pages) {
+  if (pages.length === 1) return [el("div", { className: "panel" }, ...pages[0][1].filter(Boolean))];
   const id = `tabs-${++made}`;
   const panels = pages.map(([, content], i) => el("div", { className: "panel", role: "tabpanel", id: `${id}-${i}`, hidden: i > 0, "aria-labelledby": `${id}-tab-${i}` }, ...content.filter(Boolean)));
   const buttons = pages.map(([name], i) => el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-${i}`, "aria-selected": String(i === 0), tabIndex: i ? -1 : 0 }, name));
-  const list = el("div", { className: "tabs", role: "tablist", "aria-label": "Answer details" }, ...buttons);
+  const list = el("div", { className: "tabs", role: "tablist", "aria-label": "Result" }, ...buttons);
   const select = (chosen) => buttons.forEach((button, i) => {
     button.setAttribute("aria-selected", String(i === chosen));
     button.tabIndex = i === chosen ? 0 : -1;
@@ -150,21 +147,22 @@ function tabs(pages) {
   return [list, ...panels];
 }
 
-export function answerView(reply) {
-  const queries = [`All ${reply.planned} queries`, attemptsPanel(reply)];
+export function resultTabs(reply) {
   if (reply.status === "answered") {
     const chart = chartOf(reply.result, reply.chart);
-    return [verdictOf(reply), ...tabs([...(chart ? [["Chart", [chart]]] : []), [chart ? "Table" : "Result", resultTable(reply.result)], ["SQL", [code(reply.sql)]], queries])];
+    return tabs([...(chart ? [["Chart", [chart]]] : []), [chart ? "Table" : "Result", resultTable(reply.result)], ["SQL", [code(reply.sql)]]]);
   }
   if (reply.status === "declined") {
-    return [verdictOf(reply), ...tabs([["Closest readings", [
-      el("p", {}, "Try naming the column or value you mean, or add a hint. This is how the queries read your question:"),
+    return tabs([["Closest readings", [
+      el("h3", {}, "How the queries read your question"),
+      el("p", { className: "quiet" }, "Try naming the column or value you mean, or add a hint."),
       ...reply.alternatives.map((_, i) => option(reply, i)),
-    ]], queries])];
+    ]]]);
   }
   const reasons = [...new Set(reply.attempts.map((attempt) => attempt.message))].slice(0, 3);
-  return [verdictOf(reply), ...tabs([["What went wrong", [
+  return tabs([["What went wrong", [
+    el("h3", {}, "What went wrong"),
     el("ul", { className: "reasons" }, ...reasons.map((reason) => el("li", {}, reason))),
-    el("p", {}, "Try asking in different words, or check the tables and columns to see what this database holds."),
-  ]], queries])];
+    el("p", { className: "quiet" }, "Try asking in different words, or check the tables below to see what this database holds."),
+  ]]]);
 }

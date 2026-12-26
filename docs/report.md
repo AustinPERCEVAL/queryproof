@@ -72,7 +72,7 @@ I fixed a target of 80% on validation before seeing any result, and it held on B
 
 ### 4.3 Smaller files
 
-On validation with a single query, the 5-bit file scored 64.2% against 65.1% for 8-bit, a difference that may be chance. It needs 2.3 GiB of GPU memory in place of 2.8. The 4-bit file lost 3.8 points and was rejected.
+On validation with a single query, the 5-bit file scored 64.2% against 65.1% for 8-bit, a difference that may be chance. It needs 2.2 GiB of GPU memory in place of 2.8. The 4-bit file lost 3.8 points and was rejected.
 
 ### 4.4 Speed and cost
 

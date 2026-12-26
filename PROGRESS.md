@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** the user decides about publishing (see "Phase 11 evidence"). Nothing has been pushed or published.
+**Next action:** finish publishing (see "Phase 11 evidence"), which needs a Hugging Face sign-in by the user.
 
 ## Phases
 
@@ -344,12 +344,10 @@ Not measured: GRPO, a commercial model, questions without hints, and several use
 
 Not verified: `compose.gpu.yaml` was only parsed, because its image is a 2.7 GB download that needs the user's yes. Linux and macOS hosts were not tried.
 
-Before publishing, the user decides:
+Decided by the user on 2026-12-26, for publishing:
 
-1. The repository's visibility, and the name in `LICENSE` (now "The QueryProof author").
-2. The email address in all commits. It becomes public with a push.
-3. Whether to keep `PROJECT_SPEC.md`, `CLAUDE.md` and this file public. They show how the project was built with Claude Code.
-4. Where the model and the demo databases go. Then replace the "not published yet" note in the README with the links.
+- Code on GitHub as `AustinPERCEVAL/queryproof`, the model on Hugging Face, the demo databases as a file of the GitHub release.
+- The public history hides the author's email address and leaves out `CLAUDE.md`. It is a filtered copy, so commit names differ. `results/commits.md` matches them.
 
 ## Decisions
 

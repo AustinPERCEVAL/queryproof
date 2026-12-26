@@ -45,8 +45,6 @@ The model was fine-tuned with QLoRA on 5,972 BIRD questions, using free Kaggle G
 
 You need [Docker](https://docs.docker.com/get-started/get-docker/) with about 4 GB of free memory, and two files: the [model](https://huggingface.co/AustinPERCEVAL/queryproof-qwen3.5-2b-gguf/resolve/main/sft-plan-q5_k_m.gguf) (1.4 GB) and the [demo databases](https://github.com/AustinPERCEVAL/queryproof/releases/latest/download/queryproof-demo-databases.zip) (28 MB).
 
-> The model is not public yet, so its link does not work for now.
-
 1. Make a folder `demo` in this repository. Put the model in it, and extract the zip there, so that you have `demo/sft-plan-q5_k_m.gguf` and `demo/databases/`.
 2. Start it. The first start downloads about 400 MB.
 

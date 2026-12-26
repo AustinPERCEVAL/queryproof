@@ -1,5 +1,7 @@
 # QueryProof: a self-correcting AI data analyst that knows when not to answer
 
+> This is the original plan, kept as written. What was built differs: repair is switched off, and GRPO was only piloted. See the README and `docs/report.md` for the results.
+
 This file is the full build specification. Part A explains the project to people. Part B is the instruction set for Claude Code. Part C holds the prompts to paste.
 
 Facts about datasets and package versions were checked on 2026-12-24.

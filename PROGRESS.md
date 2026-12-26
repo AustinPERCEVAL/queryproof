@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** Phase 11, packaging and release, once the user says so. Final numbers are in "Phase 10 evidence" and `results/final.md`. Nothing has been pushed or published.
+**Next action:** the user decides about publishing (see "Phase 11 evidence"). Nothing has been pushed or published.
 
 ## Phases
 
@@ -15,7 +15,7 @@
 - [x] 8. API and web interface (gate passed 2026-12-26)
 - [x] 9. Safety evaluation (gate passed 2026-12-26)
 - [x] 10. Final evaluation (gate passed 2026-12-26: `dev` 29.8% to 51.4%, `test` 4.0% to 4.4%, no real change)
-- [ ] 11. Packaging and release
+- [x] 11. Packaging (gate passed 2026-12-26; publishing waits for the user)
 
 ## Phase 0 evidence
 
@@ -329,6 +329,28 @@ Checks: separate code with plain `sqlite3` re-scored all 4,064 answers of the ap
 
 Not measured: GRPO, a commercial model, questions without hints, and several users at once.
 
+## Phase 11 evidence
+
+**Gate passed 2026-12-26:** a fresh clone (4c2b7c6), plus the two release files, started with the README's `docker compose up` and answered questions. The files came from the local release folder, because nothing is published.
+
+- Docker, model on the processor (i7-11800H, llama.cpp b13719): seven questions took 11 to 28 seconds. Accuracy was not measured in this setup. All results come from b13683 on the GPU.
+- In the containers: user 10001, no capabilities, read-only files and databases, and no internet for the model server. The page listens on 127.0.0.1 only.
+- First run of the tests on Linux (Python 3.12, SQLite 3.46.1), in a container from the clean clone: 219 passed, 3 skipped, lint clean.
+- **Bug found by that run:** the limit on request size did nothing on Linux. vLLM's requirements make `uv.lock` pin FastAPI 0.136.3 there, which ignores `max_body_size` silently. The app now uses Starlette's limiter, and the image check covers it.
+- `evaluation.release` passed for the served model and wrote `results/release.json`. The files to publish are in `F:/queryproof-data/release`.
+- `tests/test_docs.py` fails if a percentage in the README, report or model card is not in `results/`. It does not check numbers without a percent sign, or that a number stands in the right sentence. The README's result table is checked cell by cell.
+- CI now also builds and checks the image. **It has never run on GitHub.**
+- Interview notes and resume bullets are in `private/`, which git ignores.
+
+Not verified: `compose.gpu.yaml` was only parsed, because its image is a 2.7 GB download that needs the user's yes. Linux and macOS hosts were not tried.
+
+Before publishing, the user decides:
+
+1. The repository's visibility, and the name in `LICENSE` (now "The QueryProof author").
+2. The email address in all commits. It becomes public with a push.
+3. Whether to keep `PROJECT_SPEC.md`, `CLAUDE.md` and this file public. They show how the project was built with Claude Code.
+4. Where the model and the demo databases go. Then replace the "not published yet" note in the README with the links.
+
 ## Decisions
 
 | Date | Decision | Reason |
@@ -372,6 +394,8 @@ Not measured: GRPO, a commercial model, questions without hints, and several use
 | 2026-12-26 | One question at a time in the API | The 9 slots of the model server are used by one question |
 | 2026-12-26 | The project environment is `F:/queryproof-data/venv` | In this folder, one pydantic file has a 264-character path, and Windows stops at 260 |
 | 2026-12-26 | Metrics are written by hand, not with prometheus-client | Two metrics do not justify a dependency |
+| 2026-12-26 | Docker runs the model on the processor by default | It works on any PC, with a much smaller download. The GPU needs one more file on the command line |
+| 2026-12-26 | The demo databases ship with their value indexes | The app cannot write next to a read-only database |
 | 2026-12-26 | Control tokens are broken up in `agent.py`, not in the frozen `prompt.py` | It changes no benchmark prompt, and the training format stays untouched |
 
 ## Known issues
@@ -380,9 +404,8 @@ Not measured: GRPO, a commercial model, questions without hints, and several use
 - Agreement is not proof. All queries can share one mistake: 8 of 9 said the most expensive app costs 0, because `Price` is stored as text such as `$400.00`. The true answer is $400.
 - One question can hold the server for up to 60 seconds, and questions run one at a time, so a few people sending slow questions can block everyone. The slowest attack took 9 seconds.
 - Behind a reverse proxy, all users would share one rate limit, because forwarded addresses are ignored on purpose. Change this before any public hosting.
-- `build_value_index` writes next to the database the first time. With read-only databases in Docker (Phase 11), build the indexes beforehand.
-
-- The spec and the `pyproject.toml` description promise a self-correcting system, and the spec one trained with GRPO. As built, repair is off and GRPO was only piloted. Correct these claims before release.
+- `build_value_index` writes next to the database the first time, so read-only databases need their indexes beforehand.
+- The spec promises a self-correcting system trained with GRPO. As built, repair is off and GRPO was only piloted. The spec is kept as the original plan.
 - Some GRPO rewards go to wrong queries that return the right single value by luck. The strict comparison cannot see this. Recheck samples in the full runs.
 - GRPO saves `final` only when all steps finish. After a time limit, use the last checkpoint.
 - The Hub kernels are extra code downloaded from Hugging Face at run time. They run only on Kaggle, never on this PC.

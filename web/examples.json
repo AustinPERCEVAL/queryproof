@@ -1,0 +1,331 @@
+[
+ {
+  "database": "Retail world",
+  "question": "Please list the names of all the products whose supplier is in Japan.",
+  "hint": "names of the products refers to ProductName; Japan refers to Country = 'Japan';",
+  "values": [
+   {
+    "table": "Suppliers",
+    "column": "Country",
+    "values": [
+     "Japan"
+    ]
+   }
+  ],
+  "prompt": "Schema:\nCREATE TABLE Categories (\n  CategoryID INTEGER PRIMARY KEY, -- the unique id for the category\n  CategoryName TEXT, -- the category name; e.g. 'Beverages', 'Condiments', 'Confections'\n  Description TEXT -- the detailed description of the category; e.g. 'Soft drinks, coffees, teas, beers, an...', 'Sweet and savory sauces, relishes, sp...', 'Desserts, candies, and sweet breads'\n);\n\nCREATE TABLE Customers (\n  CustomerID INTEGER PRIMARY KEY, -- the unique id for customers\n  CustomerName TEXT, -- the customer name; e.g. 'Alfreds Futterkiste', 'Ana Trujillo Emparedados y helados', 'Antonio Moreno Taquería'\n  ContactName TEXT, -- the contact person's name representing the company; e.g. 'Maria Anders', 'Ana Trujillo', 'Antonio Moreno'\n  Address TEXT, -- the address of the customer; e.g. 'Obere Str. 57', 'Avda. de la Constitución 2222', 'Mataderos 2312'\n  City TEXT, -- the city where the customer is located; e.g. 'Berlin', 'México D.F.', 'London'\n  PostalCode TEXT, -- the postal code; e.g. '12209', '5021', '5023'\n  Country TEXT -- the country; e.g. 'Germany', 'Mexico', 'UK'\n);\n\nCREATE TABLE Employees (\n  EmployeeID INTEGER PRIMARY KEY, -- the unique id for employees\n  LastName TEXT, -- the employee's last name; e.g. 'Davolio', 'Fuller', 'Leverling'\n  FirstName TEXT, -- the employee's first name; commonsense evidence: the employee's full name is 'first_name last_name'.; e.g. 'Nancy', 'Andrew', 'Janet'\n  BirthDate DATE, -- the birth date of the employee; e.g. '1968-12-08', '1952-02-19', '1963-08-30'\n  Photo TEXT, -- the photo of the employee; e.g. 'EmpID1.pic', 'EmpID2.pic', 'EmpID3.pic'\n  Notes TEXT -- some additional information of the employee; e.g. 'Education includes a BA in psychology...', 'Andrew received his BTS commercial an...', 'Janet has a BS degree in chemistry fr...'\n);\n\nCREATE TABLE Shippers (\n  ShipperID INTEGER PRIMARY KEY, -- the unique id for shippers\n  ShipperName TEXT, -- the shipped company name; e.g. 'Speedy Express', 'United Package', 'Federal Shipping'\n  Phone TEXT -- the phone of the company; e.g. '(503) 555-9831', '(503) 555-3199', '(503) 555-9931'\n);\n\nCREATE TABLE Suppliers (\n  SupplierID INTEGER PRIMARY KEY, -- the unique id for suppliers\n  SupplierName TEXT, -- the supplier name; e.g. 'Exotic Liquid', 'New Orleans Cajun Delights', 'Grandma Kelly's Homestead'\n  ContactName TEXT, -- the contact person's name representing the company; e.g. 'Charlotte Cooper', 'Shelley Burke', 'Regina Murphy'\n  Address TEXT, -- the address of the supplier; e.g. '49 Gilbert St.', 'P.O. Box 78934', '707 Oxford Rd.'\n  City TEXT, -- the city where the supplier is located; e.g. 'Londona', 'New Orleans', 'Ann Arbor'\n  PostalCode TEXT, -- the postal code; e.g. 'EC1 4SD', '70117', '48104'\n  Country TEXT, -- the country; matches 'Japan'\n  Phone TEXT -- the phone number; e.g. '(171) 555-2222', '(100) 555-4822', '(313) 555-5735'\n);\n\nCREATE TABLE Products (\n  ProductID INTEGER PRIMARY KEY, -- the unique id for products\n  ProductName TEXT, -- the name of the product; e.g. 'Chais', 'Chang', 'Aniseed Syrup'\n  SupplierID INTEGER, -- the unique id for supplier\n  CategoryID INTEGER, -- the unique id for the product category\n  Unit TEXT, -- the unit of the product; e.g. '10 boxes x 20 bags', '24 - 12 oz bottles', '12 - 550 ml bottles'\n  Price REAL, -- the price\n  FOREIGN KEY (CategoryID) REFERENCES Categories (CategoryID),\n  FOREIGN KEY (SupplierID) REFERENCES Suppliers (SupplierID)\n);\n\nCREATE TABLE Orders (\n  OrderID INTEGER PRIMARY KEY, -- the unique id for orders\n  CustomerID INTEGER, -- the unique id for customers\n  EmployeeID INTEGER, -- the unique id for employees\n  OrderDate DATETIME, -- the order date; e.g. '1996-07-04', '1996-07-05', '1996-07-08'\n  ShipperID INTEGER, -- the id of the shipper\n  FOREIGN KEY (CustomerID) REFERENCES Customers (CustomerID),\n  FOREIGN KEY (EmployeeID) REFERENCES Employees (EmployeeID),\n  FOREIGN KEY (ShipperID) REFERENCES Shippers (ShipperID)\n);\n\nCREATE TABLE OrderDetails (\n  OrderDetailID INTEGER PRIMARY KEY, -- id of the order detail\n  OrderID INTEGER, -- the unique id for orders\n  ProductID INTEGER, -- the unique id for products\n  Quantity INTEGER, -- the quantity of the ordered products\n  FOREIGN KEY (OrderID) REFERENCES Orders (OrderID),\n  FOREIGN KEY (ProductID) REFERENCES Products (ProductID)\n);\n\nQuestion: Please list the names of all the products whose supplier is in Japan.\nHint: names of the products refers to ProductName; Japan refers to Country = 'Japan';\n\nThink briefly, then give one SELECT query in a ```sql block.",
+  "reply": {
+   "id": "8cd308d21f334f4aa9d3ee3aa5ff83b9",
+   "status": "answered",
+   "confidence": 0.8767492353588473,
+   "votes": 9,
+   "votes_needed": 8,
+   "planned": 9,
+   "out_of_time": false,
+   "seconds": {
+    "greedy": 1.8287912999803666,
+    "sample": 1.8104776999971364,
+    "execute": 1.5011613000242505
+   },
+   "attempts": [
+    {
+     "plan": "Tables: Products; Suppliers\nJoin on: Products.SupplierID = Suppliers.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT T1.ProductName FROM Products AS T1 INNER JOIN Suppliers AS T2 ON T1.SupplierID = T2.SupplierID WHERE T2.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Products; Suppliers\nJoin on: Products.SupplierID = Suppliers.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT DISTINCT T1.ProductName FROM Products AS T1 INNER JOIN Suppliers AS T2 ON T1.SupplierID = T2.SupplierID WHERE T2.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Suppliers; Products\nJoin on: Suppliers.SupplierID = Products.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT T2.ProductName FROM Suppliers AS T1 INNER JOIN Products AS T2 ON T1.SupplierID = T2.SupplierID WHERE T1.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Products; Suppliers\nJoin on: Products.SupplierID = Suppliers.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT T1.ProductName FROM Products AS T1 INNER JOIN Suppliers AS T2 ON T1.SupplierID = T2.SupplierID WHERE T2.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Suppliers; Products\nJoin on: Suppliers.SupplierID = Products.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT T2.ProductName FROM Suppliers AS T1 INNER JOIN Products AS T2 ON T1.SupplierID = T2.SupplierID WHERE T1.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Products; Suppliers\nJoin on: Products.SupplierID = Suppliers.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT DISTINCT T1.ProductName FROM Products AS T1 INNER JOIN Suppliers AS T2 ON T1.SupplierID = T2.SupplierID WHERE T2.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Products; Suppliers\nJoin on: Products.SupplierID = Suppliers.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT T1.ProductName FROM Products AS T1 INNER JOIN Suppliers AS T2 ON T1.SupplierID = T2.SupplierID WHERE T2.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Suppliers; Products\nJoin on: Suppliers.SupplierID = Products.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT T2.ProductName FROM Suppliers AS T1 INNER JOIN Products AS T2 ON T1.SupplierID = T2.SupplierID WHERE T1.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    },
+    {
+     "plan": "Tables: Products; Suppliers\nJoin on: Products.SupplierID = Suppliers.SupplierID\nKeep rows where: Suppliers.Country = 'Japan'\nReturn: Products.ProductName",
+     "sql": "SELECT DISTINCT T1.ProductName FROM Products AS T1 INNER JOIN Suppliers AS T2 ON T1.SupplierID = T2.SupplierID WHERE T2.Country = 'Japan'",
+     "status": "ok",
+     "message": "",
+     "rows": 6,
+     "group": 0
+    }
+   ],
+   "sql": "SELECT T1.ProductName FROM Products AS T1 INNER JOIN Suppliers AS T2 ON T1.SupplierID = T2.SupplierID WHERE T2.Country = 'Japan'",
+   "result": {
+    "columns": [
+     "ProductName"
+    ],
+    "rows": [
+     [
+      "Mishi Kobe Niku"
+     ],
+     [
+      "Ikura"
+     ],
+     [
+      "Konbu"
+     ],
+     [
+      "Tofu"
+     ],
+     [
+      "Genen Shouyu"
+     ],
+     [
+      "Longlife Tofu"
+     ]
+    ],
+    "row_count": 6
+   },
+   "chart": null,
+   "total_seconds": 5.1404303000017535
+  }
+ },
+ {
+  "database": "College completion",
+  "question": "How many institutions are there in each state? Give the state and the number for the 10 states with the most.",
+  "hint": "",
+  "values": [],
+  "prompt": "Schema:\nCREATE TABLE institution_details (\n  unitid INTEGER PRIMARY KEY, -- Unit ID number; unique Education Unit ID number\n  chronname TEXT, -- Institution name; e.g. 'Alabama A&M University', 'University of Alabama at Birmingham', 'Amridge University'\n  city TEXT, -- Institution city; e.g. 'Normal', 'Birmingham', 'Montgomery'\n  state TEXT, -- Institution state; e.g. 'Alabama', 'Alaska', 'Arizona'\n  level TEXT, -- Level of institution; commonsense evidence: 4-year: bachelor's degree 2-year: associate's degree; e.g. '4-year', '2-year'\n  control TEXT, -- Control of institution; Public, Private not-for-profit, Private for-profit; e.g. 'Public', 'Private not-for-profit', 'Private for-profit'\n  basic TEXT, -- Carnegie Foundation for the Advancement of Teaching Basic Classification (2010 version); e.g. 'Masters Colleges and Universities--la...', 'Research Universities--very high rese...', 'Baccalaureate Colleges--Arts & Sciences'\n  flagship TEXT, -- Denotes Public flagship institutions; e.g. 'NULL', 'X'\n  long_x REAL, -- Institution longitude\n  lat_y REAL, -- Institution latitude; commonsense evidence: institute Coordinate\n  site TEXT, -- Institution Web site address; e.g. 'www.aamu.edu/', 'www.uab.edu', 'www.amridgeuniversity.edu'\n  awards_per_state_value REAL, -- Completions per 100 FTE (full-time equivalency) undergraduate students, state and sector average; commonsense evidence:  if his institute's completion (or graduation) rate exceeds the average for the state and sector in which it belongs: awards_per_value > awards_per_state_value  if his institu...\n  exp_award_state_value INTEGER, -- expected award state value; Spending per completion, state and sector average\n  exp_award_percentile INTEGER,\n  med_sat_percentile TEXT, -- median SAT percentile; Institution's percent rank for median SAT value within sector; e.g. '0', '84', 'NULL'\n  aid_percentile INTEGER, -- Institution's percent rank for average amount of student aid going to undergraduate recipients within sector\n  endow_percentile TEXT, -- Institution's percent rank for endowment value per full-time equivalent student within sector; e.g. 'NULL', '93', '1'\n  grad_100_value REAL, -- graduation 100 value; percentage of first-time, full-time, degree-seeking undergraduates who complete a degree or certificate program within 100 percent of expected time (bachelor's-seeking group at 4-year institutions); %, commonsense evidence: lower means harder to graduate for bachelor\n  grad_100_percentile INTEGER, -- graduation 100 percentile; Institution's percent rank for completers within 100 percent of normal time within sector\n  grad_150_value REAL, -- graduation 150 value; percentage of first-time, full-time, degree-seeking undergraduates who complete a degree or certificate program within 150 percent of expected time (bachelor's-seeking group at 4-year institutions); %, commonsense evidence: lower means harder to graduate for bachelor\n  grad_150_percentile INTEGER, -- graduation 150 percentile; Institution's percent rank for completers within 150 percent of normal time within sector\n  pell_percentile INTEGER, -- Institution's percent rank for undergraduate Pell recipients within sector\n  retain_percentile INTEGER, -- Institution's percent rank for freshman retention percentage within sector\n  ft_fac_percentile INTEGER, -- full time faculty percentile; Institution's percent rank for full-time faculty share within sector\n  vsa_grad_after4_first TEXT, -- voluntary system of accountability after 4 year first time; First-time, full-time students who graduated from this institution within four years; e.g. '14.7', '22.3', 'NULL'\n  vsa_grad_elsewhere_after4_first TEXT, -- voluntary system of accountability graduation elsewhere after 4 year first time; First-time, full-time students who graduated from another institution within four years; e.g. '2', '2.9', 'NULL'\n  vsa_enroll_after4_first TEXT, -- voluntary system of accountability enrollment after 4 year first time; First-time, full-time students who are still enrolled at this institution after four years; e.g. '36.5', '34.2', 'NULL'\n  vsa_enroll_elsewhere_after4_first TEXT, -- voluntary system of accountability enrollment elsewhere after 4 year first time; First-time, full-time students who are enrolled at another institution after four years; e.g. '16.1', '19.2', 'NULL'\n  vsa_grad_after6_first TEXT, -- voluntary system of accountability graduation elsewhere after 6 year first time; First-time, full-time students who graduated from this institution within six years; null: not available; e.g. '33', '42.6', 'NULL'\n  vsa_grad_elsewhere_after6_first TEXT, -- voluntary system of accountability graduation elsewhere after 6 year first time; First-time, full-time students who graduated from another institution within six years; e.g. '5.3', '10.5', 'NULL'\n  vsa_enroll_after6_first TEXT, -- voluntary system of accountability enrollment after 6 year first time; First-time, full-time students who are still enrolled at this institution after six years; e.g. '12.5', '7.9', 'NULL'\n  vsa_enroll_elsewhere_after6_first TEXT, -- voluntary system of accountability enrollment elsewhere after 6 year first time; First-time, full-time students who are enrolled at another institution after six years; e.g. '14.6', '13.1', 'NULL'\n  vsa_grad_after4_transfer TEXT, -- voluntary system of accountability transfer after 6 year first time; Full-time transfer students who graduated from this institution within four years; e.g. '15.7', 'NULL', '0'\n  vsa_grad_elsewhere_after4_transfer TEXT, -- voluntary system of accountability graduation elsewhere after 4 year; Full-time transfer students who graduated from this institution within four years; e.g. '1.5', 'NULL', '0'\n  vsa_enroll_after4_transfer TEXT, -- voluntary system of accountability enrollment after 4 years transfer; Full-time transfer students who are still enrolled at this institution after four years; e.g. '40.9', 'NULL', '0'\n  vsa_enroll_elsewhere_after4_transfer TEXT, -- voluntary system of accountability enrollment elsewhere after 4 years transfer; Full-time transfer students who are enrolled at another institution after four years; e.g. '17.2', 'NULL', '0'\n  vsa_grad_after6_transfer TEXT, -- voluntary system of accountability enrollment elsewhere after 6 years transfer; Full-time transfer students who graduated from this institution within six years; e.g. '36.4', 'NULL', '0'\n  vsa_grad_elsewhere_after6_transfer TEXT, -- voluntary system of accountability graduation elsewhere after 6 years transfer; Full-time transfer students who graduated from another institution within six years; e.g. '5.6', 'NULL', '0'\n  vsa_enroll_after6_transfer TEXT, -- voluntary system of accountability enrollment after 6 years transfer; Full-time transfer students who are still enrolled at this institution after six years; e.g. '17.2', 'NULL', '0'\n  vsa_enroll_elsewhere_after6_transfer TEXT, -- voluntary system of accountability enrollment elsewhere after 6 years transfer; Full-time transfer students who are enrolled at another institution after six years; e.g. '11.1', 'NULL', '0'\n  state_sector_ct INTEGER\n);\n\nCREATE TABLE institution_grads (\n  unitid INTEGER, -- Education Unit ID number\n  cohort TEXT, -- degree-seeking cohort type; commonsense evidence:  '4y bach' = Bachelor's/equivalent-seeking cohort at 4-year institutions;  '4y other' = Students seeking another type of degree or certificate at a 4-year institution;  '2y all' = Degree-seeking students at 2-year institutions 4-year degree is ...; e.g. '2y all'\n  FOREIGN KEY (unitid) REFERENCES institution_details (unitid)\n);\n\nCREATE TABLE state_sector_grads (\n  stateid INTEGER, -- state FIPS (Federal Information Processing System) code\n  state TEXT, -- state name; e.g. 'Alabama', 'Alaska', 'Arizona'\n  state_abbr TEXT, -- e.g. 'AL', 'AK', 'AZ'\n  level TEXT, -- Level of institution; commonsense evidence: 4-year: bachelor's degree 2-year: associate's degree; e.g. '4-year'\n  cohort TEXT, -- degree-seeking cohort type; commonsense evidence:  '4y bach' = Bachelor's/equivalent-seeking cohort at 4-year institutions;  '4y other' = Students seeking another type of degree or certificate at a 4-year institution;  '2y all' = Degree-seeking students at 2-year institutions 4-year degree is ...; e.g. '4y bach'\n  grad_cohort_ct INTEGER, -- graduation cohort count; Number of institutions with data included in the cohort\n  FOREIGN KEY (state) REFERENCES institution_details (state),\n  FOREIGN KEY (stateid) REFERENCES state_sector_details (stateid)\n);\n\nCREATE TABLE state_sector_details (\n  stateid INTEGER, -- state FIPS (Federal Information Processing System) code\n  state TEXT, -- state name; e.g. 'United States', 'Alabama', 'Alaska'\n  state_post TEXT, -- e.g. 'U.S.', 'Ala.', 'Alaska'\n  level TEXT, -- Level of institution; commonsense evidence: 4-year: bachelor's degree 2-year: associate's degree; e.g. '2-year', '4-year'\n  control TEXT, -- Public, Private not-for-profit, Private for-profit; e.g. 'Private for-profit', 'Private not-for-profit', 'Public'\n  counted_pct TEXT, -- counted percentage; Percentage of students in the entering class (Fall 2007 at 4-year institutions, Fall 2010 at 2-year institutions) who are first-time, full-time, degree-seeking students and generally part of the official graduation rate; e.g. 'NULL', '61', '62'\n  awards_per_state_value TEXT, -- Completions per 100 FTE (full-time equivalent) undergraduate students, state and sector average; e.g. 'NULL', '18.8', '17.8'\n  exp_award_state_value TEXT, -- expected award state value; Spending per completion, state and sector average; e.g. 'NULL', '75743', '92268'\n  state_appr_value TEXT, -- state appropriation value; State appropriations to higher education in fiscal year 2011 per resident; e.g. 'NULL', '290.68', '496.78'\n  state_appr_rank TEXT, -- e.g. 'NULL', '11', '2'\n  PRIMARY KEY (stateid, level, control),\n  FOREIGN KEY (state) REFERENCES institution_details (state)\n);\n\nQuestion: How many institutions are there in each state? Give the state and the number for the 10 states with the most.\n\nThink briefly, then give one SELECT query in a ```sql block.",
+  "reply": {
+   "id": "38b49cc3973b401c93a513dbc3f0a45e",
+   "status": "declined",
+   "confidence": 0.4350359736238781,
+   "votes": 4,
+   "votes_needed": 8,
+   "planned": 9,
+   "out_of_time": false,
+   "seconds": {
+    "greedy": 1.6704348000057507,
+    "sample": 4.055561699991813,
+    "execute": 1.6612008000083733
+   },
+   "attempts": [
+    {
+     "plan": "Tables: state_sector_details\nGroup by: state\nOrder by: COUNT(state) DESC\nReturn: state; COUNT(state)",
+     "sql": "SELECT state, COUNT(state) FROM state_sector_details GROUP BY state ORDER BY COUNT(state) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 0
+    },
+    {
+     "plan": "Tables: state_sector_details\nGroup by: state\nOrder by: COUNT(*) DESC\nReturn: state; COUNT(*)",
+     "sql": "SELECT state, COUNT(*) FROM state_sector_details GROUP BY state ORDER BY COUNT(*) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 0
+    },
+    {
+     "plan": "Tables: institution_details; state_sector_details\nJoin on: institution_details.state = state_sector_details.state\nGroup by: institution_details.state\nOrder by: COUNT(institution_details.unitid) DESC\nReturn: COUNT(institution_details.unitid) AS num_institutions; state_sector_details.state AS state; (SELECT num_institutions FROM (SELECT COUNT(*) AS num_institutions FROM institution_details AS T1 INNER JOIN state_sector_details AS T2 ON institution_details.state = state_sector_details.state GROUP BY institution_details.state ORDER BY COUNT(institution_details.unitid) DESC LIMIT 10) AS T3) ORDER BY T3.num_institutions DESC LIMIT 10",
+     "sql": "SELECT COUNT(T1.unitid) AS num_institutions, T2.state AS state , ( SELECT num_institutions FROM ( SELECT COUNT(*) AS num_institutions FROM institution_details AS T1 INNER JOIN state_sector_details AS T2 ON institution_details.state = state_sector_details.state GROUP BY institution_details.state ORDER BY COUNT(institution_details.unitid) DESC LIMIT 10 ) AS T3 ) ORDER BY T3.num_institutions DESC LIMIT 10 FROM institution_details AS T1 INNER JOIN state_sector_details AS T2 ON institution_details.state = state_sector_details.state GROUP BY institution_details.state",
+     "status": "rejected",
+     "message": "Could not parse SQL: Invalid expression / Unexpected token. Line 1, Col: 410.\n  OUNT(institution_details.unitid) DESC LIMIT 10 ) AS T3 ) ORDER BY T3.num_institutions DESC LIMIT 10 FROM institution_details AS T1 INNER JOIN state_sector_details AS T2 ON institution_details.state = stat",
+     "rows": 0,
+     "group": null
+    },
+    {
+     "plan": "Tables: state_sector_details\nGroup by: state\nOrder by: COUNT(*) DESC\nReturn: state; COUNT(*)",
+     "sql": "SELECT state, COUNT(*) FROM state_sector_details GROUP BY state ORDER BY COUNT(*) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 0
+    },
+    {
+     "plan": "Tables: institution_details; state_sector_details\nJoin on: institution_details.state = state_sector_details.state\nGroup by: institution_details.state\nOrder by: COUNT(institution_details.unitid) DESC\nReturn: institution_details.state; COUNT(institution_details.unitid)",
+     "sql": "SELECT T1.state, COUNT(T1.unitid) FROM institution_details AS T1 INNER JOIN state_sector_details AS T2 ON T1.state = T2.state GROUP BY T1.state ORDER BY COUNT(T1.unitid) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 1
+    },
+    {
+     "plan": "Tables: state_sector_details\nGroup by: state\nReturn: state; COUNT(state)",
+     "sql": "SELECT state, COUNT(state) FROM state_sector_details GROUP BY state ORDER BY COUNT(state) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 0
+    },
+    {
+     "plan": "Tables: state_sector_grads\nGroup by: state\nOrder by: COUNT(stateid) DESC\nReturn: state; COUNT(stateid)",
+     "sql": "SELECT state, COUNT(stateid) FROM state_sector_grads GROUP BY state ORDER BY COUNT(stateid) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 2
+    },
+    {
+     "plan": "Tables: institution_details; state_sector_details\nJoin on: institution_details.state = state_sector_details.state\nReturn: institution_details.state; COUNT(institution_details.unitid)",
+     "sql": "SELECT T1.state, COUNT(T1.unitid) FROM institution_details AS T1 INNER JOIN state_sector_details AS T2 ON T1.state = T2.state GROUP BY T1.state ORDER BY COUNT(T1.unitid) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 1
+    },
+    {
+     "plan": "Tables: state_sector_details\nReturn: COUNT(DISTINCT state); state; COUNT(state)\nOrder by: COUNT(state) DESC\nReturn: state; COUNT(state)\nGroup by: state\nLimit: 10",
+     "sql": "SELECT COUNT(DISTINCT state), state, COUNT(state) FROM state_sector_details GROUP BY state ORDER BY COUNT(state) DESC LIMIT 10",
+     "status": "ok",
+     "message": "",
+     "rows": 10,
+     "group": 3
+    }
+   ],
+   "alternatives": [
+    {
+     "votes": 4,
+     "sql": "SELECT state, COUNT(state) FROM state_sector_details GROUP BY state ORDER BY COUNT(state) DESC LIMIT 10",
+     "result": {
+      "columns": [
+       "state",
+       "COUNT(state)"
+      ],
+      "rows": [
+       [
+        "Wyoming",
+        6
+       ],
+       [
+        "Wisconsin",
+        6
+       ],
+       [
+        "West Virginia",
+        6
+       ],
+       [
+        "Washington",
+        6
+       ],
+       [
+        "Virginia",
+        6
+       ]
+      ],
+      "row_count": 10
+     }
+    },
+    {
+     "votes": 2,
+     "sql": "SELECT T1.state, COUNT(T1.unitid) FROM institution_details AS T1 INNER JOIN state_sector_details AS T2 ON T1.state = T2.state GROUP BY T1.state ORDER BY COUNT(T1.unitid) DESC LIMIT 10",
+     "result": {
+      "columns": [
+       "state",
+       "COUNT(T1.unitid)"
+      ],
+      "rows": [
+       [
+        "California",
+        2100
+       ],
+       [
+        "New York",
+        1446
+       ],
+       [
+        "Pennsylvania",
+        1302
+       ],
+       [
+        "Texas",
+        1242
+       ],
+       [
+        "Ohio",
+        1110
+       ]
+      ],
+      "row_count": 10
+     }
+    },
+    {
+     "votes": 1,
+     "sql": "SELECT state, COUNT(stateid) FROM state_sector_grads GROUP BY state ORDER BY COUNT(stateid) DESC LIMIT 10",
+     "result": {
+      "columns": [
+       "state",
+       "COUNT(stateid)"
+      ],
+      "rows": [
+       [
+        "United States",
+        1944
+       ],
+       [
+        "Texas",
+        1908
+       ],
+       [
+        "Tennessee",
+        1908
+       ],
+       [
+        "Ohio",
+        1908
+       ],
+       [
+        "New York",
+        1908
+       ]
+      ],
+      "row_count": 10
+     }
+    }
+   ],
+   "total_seconds": 7.387197300005937
+  }
+ }
+]

@@ -1,4 +1,4 @@
-// Small helpers for both pages. Text from the server is only ever added as text, never as HTML.
+// Small helpers for all pages. Text from the server is only ever added as text, never as HTML.
 
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -8,6 +8,24 @@ export function el(tag, props = {}, ...children) {
   }
   node.append(...children.filter((child) => child !== null && child !== undefined));
   return node;
+}
+
+export function icon(name) {
+  const node = svg("svg", { class: "icon", "aria-hidden": "true" });
+  node.append(svg("use", { href: `icons.svg#${name}` }));
+  return node;
+}
+
+export async function showHealth() {
+  const line = document.getElementById("health");
+  let up = false;
+  try {
+    up = (await getJson("healthz")).model_ready;
+  } catch {
+    // Shown as not running.
+  }
+  line.className = `health ${up ? "up" : "down"}`;
+  line.textContent = up ? "Model running on this computer" : "Model is not running";
 }
 
 export async function getJson(url, options) {
@@ -53,7 +71,7 @@ export function barChart(labels, values, name) {
   const low = Math.min(0, ...values);
   const span = Math.max(0, ...values) - low || 1;
   return el("ul", { className: "bars", "aria-label": name }, ...labels.map((label, i) => {
-    const bar = el("span", { className: values[i] < 0 ? "bar negative" : "bar" });
+    const bar = el("span", { className: values[i] < 0 ? "bar-fill negative" : "bar-fill" });
     bar.style.left = `${(100 * (Math.min(0, values[i]) - low)) / span}%`;
     bar.style.width = `${(100 * Math.abs(values[i])) / span}%`;
     return el("li", {},

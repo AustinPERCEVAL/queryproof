@@ -349,6 +349,12 @@ Decided by the user on 2026-12-26, for publishing:
 - Code on GitHub as `AustinPERCEVAL/queryproof`, the model on Hugging Face, the demo databases as a file of the GitHub release.
 - The public history hides the author's email address and leaves out `CLAUDE.md`. It is a filtered copy, so commit names differ. `results/commits.md` matches them.
 
+## After release: new interface (2026-12-26)
+
+The web pages were redesigned at the user's request, and `web/how.html` was added. It walks through two real questions, recorded by `evaluation/example.py` in `web/examples.json`, and explains the ideas behind the project. Prompts, model, agent and results did not change.
+
+Checked in Edge and the app's browser: answered, declined, failed and model-off states, light and dark, 1440, 1180, 1024, 768 and 375 pixels wide without sideways scrolling, arrow keys in the tabs, and text contrast. Not checked: Firefox, Safari, a real phone and a screen reader.
+
 ## Decisions
 
 | Date | Decision | Reason |

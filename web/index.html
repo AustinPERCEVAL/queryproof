@@ -5,54 +5,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QueryProof</title>
   <meta name="description" content="Ask a database a question. Nine queries have to agree before you get an answer.">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <a class="skip" href="#question">Skip to the question</a>
-  <header class="top">
-    <a class="name" href="./" aria-current="page">QueryProof</a>
-    <nav aria-label="Pages"><a href="./" aria-current="page">Ask</a> <a href="evaluation.html">How accurate it is</a></nav>
-  </header>
-
-  <div class="workspace">
-    <aside aria-label="Database">
-      <label for="database">Database</label>
-      <select id="database"></select>
-      <p id="about" class="quiet"></p>
-      <details id="browse">
-        <summary>Tables and columns</summary>
-        <div id="schema"></div>
-      </details>
-    </aside>
-
-    <main>
-      <h1>Ask the database a question</h1>
-      <form id="form">
-        <label for="question">Question</label>
-        <textarea id="question" rows="2" maxlength="500" minlength="3" required aria-describedby="keys"></textarea>
-        <details id="hint-box">
-          <summary>Add a hint</summary>
-          <label for="hint">What a word or rule means in this data</label>
-          <textarea id="hint" rows="2" maxlength="1000"></textarea>
-        </details>
-        <div class="actions">
-          <button id="send" type="submit">Ask</button>
-          <span id="keys" class="quiet">Enter to ask, Shift + Enter for a new line</span>
-        </div>
-      </form>
-      <section aria-labelledby="examples-title">
-        <h2 id="examples-title" class="small">Example questions</h2>
-        <ul id="examples"></ul>
-      </section>
-
-      <p id="status" class="sr-only" role="status"></p>
-      <section id="answer" aria-label="Answer" tabindex="-1"></section>
-    </main>
+  <div class="app">
+    <div class="side">
+      <a class="name" href="./"><img src="mark.svg" alt="" width="22" height="22">QueryProof</a>
+      <nav aria-label="Pages">
+        <a class="row" href="./" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#ask"/></svg>Ask</a>
+        <a class="row" href="how.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#flow"/></svg>How it works</a>
+        <a class="row" href="evaluation.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#chart"/></svg>Accuracy</a>
+      </nav>
+      <fieldset>
+        <legend>Database</legend>
+        <div id="databases"></div>
+      </fieldset>
+      <p id="health" class="health" role="status">Checking the model</p>
+    </div>
+    <div>
+      <div class="bar"><h2 id="title"></h2><p id="about" class="quiet"></p></div>
+      <div class="bench">
+        <main class="work">
+          <header>
+            <h1>Ask in plain English</h1>
+            <p class="quiet">Nine queries are written and compared. You get an answer only if at least eight agree.</p>
+          </header>
+          <form id="form" class="card">
+            <label class="sr-only" for="question">Question</label>
+            <textarea id="question" rows="2" maxlength="500" minlength="3" required placeholder="What do you want to know about this data?" aria-describedby="keys"></textarea>
+            <div id="hint-box" hidden>
+              <label for="hint">Hint: what a word or rule means in this data</label>
+              <textarea id="hint" rows="1" maxlength="1000"></textarea>
+            </div>
+            <div class="actions">
+              <button id="hint-toggle" class="plain" type="button" aria-expanded="false" aria-controls="hint-box">Add hint</button>
+              <span id="keys" class="quiet">Shift + Enter for a new line</span>
+              <button id="send" type="submit">Ask</button>
+            </div>
+          </form>
+          <p id="status" class="sr-only" role="status"></p>
+          <section id="answer" class="card" aria-label="Answer" tabindex="-1" hidden></section>
+          <section aria-labelledby="examples-title">
+            <h2 id="examples-title" class="small">Example questions</h2>
+            <ul id="examples" class="examples"></ul>
+          </section>
+          <p class="page-end">Data from <a href="https://bird-bench.github.io">BIRD</a>, CC BY-SA 4.0. Your latest questions are stored on this server.</p>
+        </main>
+        <aside class="schema-side" aria-label="What this database holds">
+          <details id="browse" class="schema">
+            <summary>Tables and columns</summary>
+            <div id="schema"></div>
+          </details>
+        </aside>
+      </div>
+    </div>
   </div>
-  <footer class="quiet">
-    Data from <a href="https://bird-bench.github.io">BIRD</a>, CC BY-SA 4.0. Your latest questions are stored on this server.
-  </footer>
 </body>
 </html>

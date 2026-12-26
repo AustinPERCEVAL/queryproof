@@ -8,13 +8,14 @@ import pytest
 from evaluation.report import ROOT
 from queryproof.report import load_report
 
-DOCS = ["README.md", "docs/model-card.md", "docs/report.md"]
+DOCS = ["README.md", "docs/model-card.md", "docs/report.md", "web/how.html"]
 # Stated in the text, but not shares that a file in results/ holds.
 KNOWN = {
     "52.8%",  # Annotation errors found by Jin et al.
     "95%",  # Interval width.
     "80%",  # The target, and attempts with a right query in agent-val.json's traces.
     "30%",  # Mini-Dev queries with a WITH clause.
+    "88%",  # The confidence the app shows for 9 of 9 votes, from agent.py.
 }
 
 

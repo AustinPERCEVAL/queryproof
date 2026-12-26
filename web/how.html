@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works – QueryProof</title>
+  <meta name="description" content="How QueryProof turns a question into a checked answer, and the ideas behind it.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="how.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the explanation</a>
+  <div class="app">
+    <div class="side">
+      <a class="name" href="./"><img src="mark.svg" alt="" width="22" height="22">QueryProof</a>
+      <nav aria-label="Pages">
+        <a class="row" href="./"><svg class="icon" aria-hidden="true"><use href="icons.svg#ask"/></svg>Ask</a>
+        <a class="row" href="how.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#flow"/></svg>How it works</a>
+        <a class="row" href="evaluation.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#chart"/></svg>Accuracy</a>
+      </nav>
+      <p id="health" class="health" role="status">Checking the model</p>
+    </div>
+    <main id="main" class="page" tabindex="-1">
+      <header>
+        <h1>How a question becomes a checked answer</h1>
+        <p class="lead">A small model writes SQL nine times. The app runs every version, compares the results, and answers only if at least eight agree.</p>
+      </header>
+
+      <section class="part">
+        <header>
+          <h2>Follow a real question</h2>
+          <p class="quiet">Recorded from this app, step by step. Pick one it answered or one it declined.</p>
+        </header>
+        <div id="choose" class="switch"></div>
+        <div class="steps card">
+          <div id="step-list" class="step-list" role="tablist" aria-label="Steps" aria-orientation="vertical"></div>
+          <div id="step" class="panel step" role="tabpanel" tabindex="0" aria-label="Step"><p id="message">Loading the example</p></div>
+        </div>
+      </section>
+
+      <section class="part">
+        <header>
+          <h2>How the model was trained</h2>
+          <p class="quiet">Done once, before the app existed.</p>
+        </header>
+        <ol class="layers card">
+          <li><h3>Collect examples</h3><p>5,972 questions with correct SQL, over 54 databases, from the public BIRD data. Every query was run first to check that it works.</p></li>
+          <li><h3>Add a short plan</h3><p>Each target starts with which tables, joins and filters to use. The model learns to plan first and write SQL second.</p></li>
+          <li><h3>Fine-tune</h3><p>Qwen3.5-2B, an open model with about two billion parameters, trained with QLoRA on two free Kaggle GPUs.</p></li>
+          <li><h3>Shrink</h3><p>The result is stored in 5 bits per number, a 1.4 GB file that a laptop can run.</p></li>
+          <li><h3>Choose the settings</h3><p>Nine queries and 8 votes were picked on 604 separate questions about 15 other databases.</p></li>
+          <li><h3>Test once</h3><p>Everything was frozen. Then two public tests were run a single time. <a href="evaluation.html">See the results</a></p></li>
+        </ol>
+      </section>
+
+      <section class="part">
+        <header>
+          <h2>Why model-written SQL cannot do damage</h2>
+          <p class="quiet">The model is never trusted. When asked to delete data, it does write such queries. These layers stop them.</p>
+        </header>
+        <ol class="layers card">
+          <li><h3>SQL parser</h3><p>Only one <code>SELECT</code> statement gets through. Anything else stops here.</p></li>
+          <li><h3>Read-only connection</h3><p>The database file is opened so that writing is impossible.</p></li>
+          <li><h3>Permission check</h3><p>SQLite asks before every action. Only reading is allowed, and functions that load outside code are blocked.</p></li>
+          <li><h3>Hard limits</h3><p>Time, memory and result size are capped. A query that runs too long is stopped.</p></li>
+          <li><h3>Separate process</h3><p>Each query runs outside the web app, so a crash or a stuck query cannot take the app down.</p></li>
+        </ol>
+      </section>
+
+      <section class="part">
+        <header>
+          <h2>The ideas behind it</h2>
+          <p class="quiet">What each one means, and where this project uses it.</p>
+        </header>
+        <dl class="concepts card">
+          <div><dt>Text-to-SQL</dt><dd>Turning a question in everyday language into a database query. The hard part is that a wrong query often runs fine and returns a wrong number.</dd><dd class="here">The whole project. A person asks, the model writes SQL, and the database gives the answer.</dd></div>
+          <div><dt>Fine-tuning</dt><dd>Training a finished model a little more on examples of one task, so it gets good at that task.</dd><dd class="here">5,972 pairs of a question and its correct SQL. On the standard test this alone took the model from 29.8% to 49.0%.</dd></div>
+          <div><dt>QLoRA</dt><dd>A cheap way to fine-tune. The big model is squeezed to 4 bits and frozen, and only small extra parts learn.</dd><dd class="here">It made training possible on free 16 GB GPUs, in about 9 hours.</dd></div>
+          <div><dt>Quantization</dt><dd>Storing the model's numbers with fewer bits. The file gets smaller and faster, at some cost in accuracy.</dd><dd class="here">The 5-bit file fits a 4 GB laptop GPU and lost nothing measurable. The 4-bit file lost too much and was rejected.</dd></div>
+          <div><dt>Schema linking</dt><dd>Showing the model only the tables, columns and stored values that matter for the question.</dd><dd class="here">A search notices that “Japan” is a value in <code>Suppliers.Country</code> and says so in the prompt.</dd></div>
+          <div><dt>Self-consistency</dt><dd>Asking the same thing several times with some randomness, then trusting the most common result.</dd><dd class="here">Nine queries. Their results are compared, not their text, because different SQL can be equally right.</dd></div>
+          <div><dt>Selective prediction</dt><dd>Letting a system say “I don't know” when it is unsure, in place of guessing.</dd><dd class="here">Fewer than 8 of 9 votes means no answer. Declined questions would have been right only 40.3% of the time.</dd></div>
+          <div><dt>Calibration</dt><dd>Checking that a stated confidence matches how often it is really right.</dd><dd class="here">The “right about 88% of the time” under an answer comes from 604 validation questions, not from the model's own opinion.</dd></div>
+          <div><dt>Fair testing</dt><dd>Keeping the exam questions secret until the end. Otherwise a good score proves nothing.</dd><dd class="here">No test database appears in training. All settings were chosen on other data, then frozen, and each test ran once.</dd></div>
+          <div><dt>Prompt injection</dt><dd>Hiding instructions in a question or in stored data, to make a model misbehave.</dd><dd class="here">78 hostile or unanswerable questions and 56 hostile queries were tried. Nothing was written and nothing leaked.</dd></div>
+        </dl>
+      </section>
+
+      <section class="part">
+        <header>
+          <h2>What did not work</h2>
+        </header>
+        <ul class="layers plain card">
+          <li><h3>Very hard questions</h3><p>On BIRD Mini-Dev 2026 the app gets 4.4% right, no better than before training. Its queries are about twice as long as those in the training data.</p></li>
+          <li><h3>Repairing failed queries</h3><p>Showing the model its error message made more queries run, but few became right. It is switched off.</p></li>
+          <li><h3>Reinforcement learning</h3><p>A short pilot with GRPO gave no clear gain. A full run needed more GPU time than the free quota allows.</p></li>
+          <li><h3>Shared mistakes</h3><p>If all nine queries misread the question in the same way, the app is confident and wrong.</p></li>
+        </ul>
+      </section>
+
+      <section class="part">
+        <header>
+          <h2>What it is built with</h2>
+        </header>
+        <div class="table" tabindex="0" role="region" aria-label="Tools">
+          <table>
+            <thead><tr><th scope="col">Part</th><th scope="col">Tools</th><th scope="col">Code</th></tr></thead>
+            <tbody>
+              <tr><td>Training</td><td>PyTorch, Transformers, PEFT, TRL, Kaggle GPUs</td><td><code>training/</code></td></tr>
+              <tr><td>Model server</td><td>llama.cpp</td><td><code>compose.yaml</code></td></tr>
+              <tr><td>Prompt and schema search</td><td>Python, SQLite</td><td><code>prompt.py</code> <code>linking.py</code></td></tr>
+              <tr><td>Voting and declining</td><td>Python</td><td><code>agent.py</code></td></tr>
+              <tr><td>Sandbox</td><td>sqlglot, SQLite, a separate process</td><td><code>sandbox.py</code></td></tr>
+              <tr><td>API and pages</td><td>FastAPI, plain JavaScript</td><td><code>api.py</code> <code>web/</code></td></tr>
+              <tr><td>Evaluation</td><td>Bootstrap intervals, paired tests</td><td><code>evaluation/</code></td></tr>
+              <tr><td>Packaging</td><td>Docker, GitHub Actions, uv</td><td><code>Dockerfile</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

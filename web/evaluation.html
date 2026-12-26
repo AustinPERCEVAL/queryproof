@@ -3,20 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How accurate QueryProof is</title>
-  <link rel="icon" href="data:,">
+  <title>Accuracy – QueryProof</title>
+  <meta name="description" content="How often QueryProof is right, measured on two test sets.">
+  <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="evaluation.js"></script>
 </head>
 <body>
   <a class="skip" href="#report">Skip to the results</a>
-  <header class="top">
-    <a class="name" href="./">QueryProof</a>
-    <nav aria-label="Pages"><a href="./">Ask</a> <a href="evaluation.html" aria-current="page">How accurate it is</a></nav>
-  </header>
-  <main id="report" class="report" tabindex="-1">
-    <h1>How accurate it is</h1>
-    <p id="message" role="status">Loading the results</p>
-  </main>
+  <div class="app">
+    <div class="side">
+      <a class="name" href="./"><img src="mark.svg" alt="" width="22" height="22">QueryProof</a>
+      <nav aria-label="Pages">
+        <a class="row" href="./"><svg class="icon" aria-hidden="true"><use href="icons.svg#ask"/></svg>Ask</a>
+        <a class="row" href="how.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#flow"/></svg>How it works</a>
+        <a class="row" href="evaluation.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#chart"/></svg>Accuracy</a>
+      </nav>
+      <p id="health" class="health" role="status">Checking the model</p>
+    </div>
+    <main id="report" class="page" tabindex="-1">
+      <header>
+        <h1>Accuracy</h1>
+        <p id="message" class="lead" role="status">Loading the results</p>
+      </header>
+    </main>
+  </div>
 </body>
 </html>

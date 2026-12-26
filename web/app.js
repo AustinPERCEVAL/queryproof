@@ -1,137 +1,38 @@
-import { barChart, el, getJson, lineChart, percent, table } from "./shared.js";
+import { answerView, verdict, waitingMarks } from "./answer.js";
+import { el, getJson, icon, showHealth } from "./shared.js";
 
 const $ = (id) => document.getElementById(id);
 const QUERIES = 9;
-const letter = (group) => String.fromCharCode(65 + group);
-const WHY_IT_FAILED = {
-  error: "Database error",
-  rejected: "Not allowed or not valid SQL",
-  timeout: "Took too long",
-  too_large: "Result too large",
-};
+const SPOKEN = { answered: "Answer ready", declined: "No answer, not sure enough", failed: "No answer, the queries failed" };
 let databases = [];
 
-// The nine marks: queries with the same result share a letter, and a cross did not run.
-function marks(groups) {
-  const failed = groups.filter((group) => group === null).length;
-  const counts = Map.groupBy(groups.filter((group) => group !== null), (group) => group);
-  const summary = [...counts].sort(([a], [b]) => a - b).map(([group, list]) => `${list.length} got result ${letter(group)}`);
-  if (failed) summary.push(`${failed} did not run`);
-  const order = (group) => (group === null ? Infinity : group);
-  return el("div", { className: "marks", role: "img", "aria-label": summary.join(", ") },
-    ...[...groups].sort((a, b) => order(a) - order(b)).map((group) =>
-      el("span", { className: group === 0 ? "mark top-group" : "mark" }, group === null ? "×" : letter(group))));
+const current = () => databases.find(({ id }) => id === document.querySelector("#databases :checked").value);
+
+function showHint(open) {
+  $("hint-box").hidden = !open;
+  $("hint-toggle").setAttribute("aria-expanded", String(open));
+  $("hint-toggle").textContent = open ? "Remove hint" : "Add hint";
+  if (!open) $("hint").value = "";
 }
 
-function waitingMarks() {
-  return el("div", { className: "marks", "aria-hidden": "true" }, ...Array.from({ length: QUERIES }, () => el("span", { className: "mark" })));
+function show(...parts) {
+  $("answer").hidden = false;
+  $("answer").replaceChildren(...parts);
+  $("answer").scrollIntoView({ block: "nearest" });
 }
-
-function code(sql, title) {
-  const copy = el("button", { type: "button", className: "plain" }, "Copy");
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(sql);
-      copy.textContent = "Copied";
-    } catch {
-      copy.textContent = "Select the text to copy it";
-    }
-    setTimeout(() => (copy.textContent = "Copy"), 2000);
-  });
-  return el("div", { className: "sql" },
-    el("div", { className: "sql-top" }, el("h3", {}, title), copy),
-    el("pre", { tabIndex: 0, "aria-label": title }, el("code", {}, sql)));
-}
-
-function resultView(result, chart) {
-  const { columns, rows, row_count: count } = result;
-  if (count === 0) return [el("p", { className: "note" }, "The query ran and found no matching rows.")];
-  const parts = [];
-  if (chart) {
-    const labels = rows.map((row) => String(row[chart.label]));
-    const values = rows.map((row) => row[chart.value]);
-    const name = `${columns[chart.value]} by ${columns[chart.label]}`;
-    if (count === rows.length && values.every((value) => typeof value === "number")) {
-      parts.push(el("figure", {}, el("figcaption", {}, name),
-        chart.type === "line" ? lineChart(labels, [{ name: "", values }], { name }) : barChart(labels, values, name)));
-    }
-  }
-  parts.push(table(columns, rows, "Result"));
-  const all = count.toLocaleString("en");
-  parts.push(el("p", { className: "quiet" }, rows.length < count ? `Showing the first ${rows.length} of ${all} rows` : `${all} ${count === 1 ? "row" : "rows"}`));
-  return parts;
-}
-
-function attemptsView(reply) {
-  // Attempts with the same SQL also have the same result, so show them together.
-  const same = Map.groupBy(reply.attempts.keys(), (i) => reply.attempts[i].sql ?? `no SQL ${i}`);
-  const items = [...same.values()].map((numbers) => {
-    const attempt = reply.attempts[numbers[0]];
-    const name = `${numbers.length > 1 ? "Queries" : "Query"} ${numbers.map((i) => i + 1).join(", ")}`;
-    const outcome = attempt.status === "ok"
-      ? `Result ${letter(attempt.group)}, ${attempt.rows.toLocaleString("en")} ${attempt.rows === 1 ? "row" : "rows"}`
-      : `${WHY_IT_FAILED[attempt.status]}: ${attempt.message}`;
-    return el("li", {},
-      el("p", {}, el("strong", {}, name), ` ${outcome}`),
-      attempt.plan ? el("p", { className: "quiet plan" }, attempt.plan) : null,
-      attempt.sql ? el("pre", { tabIndex: 0, "aria-label": name }, el("code", {}, attempt.sql)) : null);
-  });
-  const missing = reply.planned - reply.attempts.length;
-  return el("details", { className: "how" },
-    el("summary", {}, "How this was answered"),
-    el("p", {}, `The model wrote ${reply.attempts.length} queries in ${reply.total_seconds.toFixed(1)} seconds. Each one ran with read-only access, so nothing in the database can change. `
-      + `Queries with the same result share a letter, and ${reply.votes_needed} of ${reply.planned} must agree before you get an answer. Asking again can give a different count, because the model writes the queries with some randomness.`),
-    missing || reply.out_of_time ? el("p", {}, "Time ran out before every query was finished. Unfinished queries count as disagreeing.") : null,
-    el("ol", { className: "attempts" }, ...items));
-}
-
-const groupsOf = (reply) => [...reply.attempts.map((attempt) => attempt.group), ...Array(reply.planned - reply.attempts.length).fill(null)];
-
-function answered(reply) {
-  return [
-    el("p", { className: "verdict" }, el("strong", {}, "High confidence"), ` ${reply.votes} of ${reply.planned} queries agree. Answers like this are right about ${percent(reply.confidence)} of the time.`),
-    ...resultView(reply.result, reply.chart),
-    code(reply.sql, "SQL"),
-  ];
-}
-
-function declined(reply) {
-  return [
-    el("p", { className: "verdict declined" }, el("strong", {}, "No answer, not sure enough"), ` At most ${reply.votes} of ${reply.planned} queries agree, and ${reply.votes_needed} are needed. The best guess below would be right only about ${percent(reply.confidence)} of the time.`),
-    el("p", {}, "Try naming the column or value you mean, or add a hint. These are the closest readings of your question:"),
-    ...reply.alternatives.map((option, i) =>
-      el("section", { className: "option", "aria-label": `Result ${letter(i)}` },
-        el("h3", {}, `Result ${letter(i)}, from ${option.votes} of ${reply.planned} queries`),
-        ...resultView(option.result, null),
-        el("details", {}, el("summary", {}, "SQL"), el("pre", { tabIndex: 0, "aria-label": "SQL" }, el("code", {}, option.sql))))),
-  ];
-}
-
-function failed(reply) {
-  const reasons = [...new Set(reply.attempts.map((attempt) => attempt.message))].slice(0, 3);
-  return [
-    el("p", { className: "verdict failed" }, el("strong", {}, "No answer, the queries failed"), reply.attempts.length ? ` None of the ${reply.attempts.length} queries ran.` : " Time ran out before the first query was written."),
-    el("ul", { className: "reasons" }, ...reasons.map((reason) => el("li", {}, reason))),
-    el("p", {}, "Try asking in different words, or check the tables and columns to see what this database holds."),
-  ];
-}
-
-const VIEWS = { answered, declined, failed };
-const SPOKEN = { answered: "Answer ready", declined: "No answer, not sure enough", failed: "No answer, the queries failed" };
 
 async function ask() {
   const send = $("send");
   if (send.disabled || !$("form").reportValidity()) return;
-  const body = { database: $("database").value, question: $("question").value, hint: $("hint").value };
-  const title = databases.find((database) => database.id === body.database).title;
-  const asked = () => el("h2", { className: "asked" }, body.question.trim(), el("span", { className: "quiet" }, title));
-  const clock = el("span", {}, "0 s");
+  const { id: database, title } = current();
+  const body = { database, question: $("question").value, hint: $("hint").value };
+  const asked = (more = "") => el("div", { className: "asked" }, el("h2", {}, body.question.trim()), el("p", { className: "quiet" }, title + more));
+  const clock = el("span", {}, "0 seconds");
   const started = performance.now();
-  const timer = setInterval(() => (clock.textContent = `${Math.floor((performance.now() - started) / 1000)} s`), 1000);
+  const timer = setInterval(() => (clock.textContent = `${Math.floor((performance.now() - started) / 1000)} seconds`), 1000);
   send.disabled = true;
   $("status").textContent = "Working on it";
-  $("answer").replaceChildren(asked(), waitingMarks(), el("p", { className: "verdict waiting" }, `Writing ${QUERIES} queries and comparing their results `, clock));
-  $("answer").scrollIntoView({ block: "start" });
+  show(asked(), verdict("waiting", `Writing ${QUERIES} queries`, ["Then each one runs and the results are compared. ", clock, " so far."], waitingMarks(QUERIES)));
   try {
     const reply = await getJson("api/ask", {
       method: "POST",
@@ -139,20 +40,21 @@ async function ask() {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(300_000),
     });
-    $("answer").replaceChildren(asked(), marks(groupsOf(reply)), ...VIEWS[reply.status](reply), attemptsView(reply));
-    $("answer").scrollIntoView({ block: "start" }); // The page was too short for this until now.
+    show(asked(`, ${reply.status === "answered" ? "answered" : "checked"} in ${reply.total_seconds.toFixed(1)} seconds`), ...answerView(reply));
     $("status").textContent = SPOKEN[reply.status];
   } catch (error) {
-    const again = el("button", { type: "button" }, "Try again");
+    const again = el("button", { type: "button", className: "retry" }, "Try again");
     again.addEventListener("click", () => {
-      $("question").value = body.question;
-      $("hint").value = body.hint;
-      $("database").value = body.database;
+      document.querySelector(`#databases [value="${CSS.escape(body.database)}"]`).checked = true;
       showDatabase();
+      $("question").value = body.question;
+      showHint(Boolean(body.hint));
+      $("hint").value = body.hint;
       ask();
     });
-    $("answer").replaceChildren(asked(), el("p", { className: "verdict failed" }, el("strong", {}, "Something went wrong"), ` ${error.message}`), again);
+    show(asked(), verdict("failed", "Something went wrong", error.message), again);
     $("status").textContent = `Something went wrong. ${error.message}`;
+    showHealth();
   } finally {
     clearInterval(timer);
     send.disabled = false;
@@ -161,16 +63,17 @@ async function ask() {
 
 function useExample(example) {
   $("question").value = example.question;
+  showHint(Boolean(example.hint));
   $("hint").value = example.hint ?? "";
-  $("hint-box").open = Boolean(example.hint);
   ask();
 }
 
 async function showDatabase() {
-  const database = databases.find(({ id }) => id === $("database").value);
+  const database = current();
+  $("title").textContent = database.title;
   $("about").textContent = database.description;
   $("examples").replaceChildren(...database.examples.map((example) => {
-    const button = el("button", { type: "button", className: "example" }, example.question);
+    const button = el("button", { type: "button", className: "example" }, el("span", {}, example.question), icon("arrow"));
     button.addEventListener("click", () => useExample(example));
     return el("li", {}, button);
   }));
@@ -189,7 +92,7 @@ async function showDatabase() {
   } catch (error) {
     content = [el("p", {}, error.message)];
   }
-  if ($("database").value === database.id) $("schema").replaceChildren(...content);
+  if (current().id === database.id) $("schema").replaceChildren(...content);
 }
 
 $("form").addEventListener("submit", (event) => {
@@ -202,18 +105,24 @@ $("question").addEventListener("keydown", (event) => {
     ask();
   }
 });
-$("database").addEventListener("change", () => {
-  $("question").value = $("hint").value = "";
-  $("hint-box").open = false;
+$("hint-toggle").addEventListener("click", () => {
+  showHint($("hint-box").hidden);
+  $($("hint-box").hidden ? "question" : "hint").focus();
+});
+$("databases").addEventListener("change", () => {
+  $("question").value = "";
+  showHint(false);
   showDatabase();
 });
-$("browse").open = matchMedia("(min-width: 860px)").matches;
+$("browse").open = matchMedia("(min-width: 1180px)").matches;
 
+showHealth();
 try {
   databases = await getJson("api/databases");
-  $("database").replaceChildren(...databases.map(({ id, title }) => el("option", { value: id }, title)));
+  $("databases").replaceChildren(...databases.map(({ id, title }, i) =>
+    el("label", { className: "row" }, el("input", { type: "radio", name: "database", value: id, checked: i === 0 }), icon("database"), title)));
   showDatabase();
 } catch (error) {
   $("send").disabled = true;
-  $("answer").replaceChildren(el("p", { className: "verdict failed" }, el("strong", {}, "The page could not load"), ` ${error.message}`));
+  show(el("div", { className: "asked" }), verdict("failed", "The page could not load", error.message));
 }

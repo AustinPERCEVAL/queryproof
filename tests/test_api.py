@@ -1,4 +1,5 @@
 import json
+import re
 import sqlite3
 import threading
 from contextlib import closing
@@ -226,6 +227,15 @@ def test_report_matches_the_published_numbers(client):
         51.4,
         4.4,
     ]
+
+
+def test_pages_and_what_they_load(client):
+    for page in ("", "how.html", "evaluation.html"):
+        html = client.get(f"/{page}").text
+        for file in re.findall(r'(?:src|href)="(\w+\.\w+)[#"]', html):
+            assert client.get(f"/{file}").status_code == 200, file
+    examples = client.get("/examples.json").json()
+    assert [example["reply"]["status"] for example in examples] == ["answered", "declined"]
 
 
 def test_every_listed_database_has_examples():

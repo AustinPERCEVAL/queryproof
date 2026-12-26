@@ -29,6 +29,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StringConstraints
+from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from queryproof import agent
 from queryproof.charts import choose_chart
@@ -115,9 +116,9 @@ def create_app(
             sandbox.run(next(iter(catalog.values()))["path"], "SELECT 1")
             yield
 
-    app = FastAPI(
-        title="QueryProof", lifespan=lifespan, docs_url=None, redoc_url=None, max_body_size=10_000
-    )
+    app = FastAPI(title="QueryProof", lifespan=lifespan, docs_url=None, redoc_url=None)
+    # Not FastAPI's own setting: uv.lock has an older FastAPI for Linux, which ignores it silently.
+    app.add_middleware(RequestBodyLimitMiddleware, max_body_size=10_000)
 
     @app.middleware("http")
     async def add_headers(request: Request, call_next):

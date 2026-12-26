@@ -1,0 +1,47 @@
+# docker compose up                                              runs the model on the processor
+# docker compose -f compose.yaml -f compose.gpu.yaml up          runs it on an NVIDIA GPU
+services:
+  model:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13719@sha256:39d531ef01cf30b251ab62fcab590bd8476e8a47f03f371ac6b0830859759365
+    # llama.cpp changes _ to - in "--name=value", so names and values are separate here.
+    # Reasoning stays off to give the same prompt as in training.
+    command: >-
+      --model /demo/sft-plan-q5_k_m.gguf --alias sft-plan-q5_k_m --reasoning off
+      --ctx-size 49152 --parallel 9 --kv-unified --cache-ram 2048
+    volumes:
+      - ${QUERYPROOF_DEMO:-./demo}:/demo:ro
+    networks: [inside]
+    healthcheck:
+      test: [CMD, curl, -f, http://localhost:8080/health]
+      interval: 5s
+      start_period: 120s
+    user: "10001:10001"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  app:
+    build: .
+    image: queryproof
+    command: [--base-url=http://model:8080/v1, --model=sft-plan-q5_k_m]
+    depends_on:
+      model: {condition: service_healthy}
+    ports:
+      - 127.0.0.1:${QUERYPROOF_PORT:-8000}:8000  # This computer only.
+    volumes:
+      - ${QUERYPROOF_DEMO:-./demo}/databases:/databases:ro
+      - traces:/traces
+    networks: [inside, outside]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+networks:
+  inside:
+    internal: true  # The model server cannot reach the internet.
+  outside:
+
+volumes:
+  traces:

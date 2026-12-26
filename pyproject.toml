@@ -1,7 +1,7 @@
 [project]
 name = "queryproof"
 version = "0.1.0"
-description = "A self-correcting text-to-SQL analyst that knows when not to answer"
+description = "A text-to-SQL analyst on a small fine-tuned model that knows when not to answer"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [

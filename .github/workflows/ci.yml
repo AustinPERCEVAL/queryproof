@@ -29,3 +29,14 @@ jobs:
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync pytest
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker compose -f compose.yaml -f compose.gpu.yaml config --quiet
+      - run: docker build --tag queryproof .
+      - run: sh tests/smoke_image.sh queryproof

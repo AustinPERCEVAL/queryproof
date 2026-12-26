@@ -1,0 +1,5 @@
+{
+ "model": "sft-plan-q5_k_m",
+ "sha256": "c8f4702b95cde37fc61ecf55e5c86bd2c0def59f72e327c3cd53953c29e21733",
+ "validation_accuracy": 0.6572847682119205
+}

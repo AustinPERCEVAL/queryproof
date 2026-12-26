@@ -9,10 +9,14 @@ dist/
 .env.*
 !.env.example
 
+# Personal notes, not for the public repository.
+/private/
+
 # Data, weights and run outputs. Small metrics belong in results/, which is committed.
 /data/*
 !/data/manifest.json
 /checkpoints/
+/demo/
 /models/
 /mlruns/
 mlflow.db

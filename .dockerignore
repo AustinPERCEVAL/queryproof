@@ -1,0 +1,10 @@
+# Only what the image needs, so weights, databases and secrets can never end up in it.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!web
+!configs/databases.json
+!results/*.json
+**/__pycache__

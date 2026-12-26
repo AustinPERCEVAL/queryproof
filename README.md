@@ -2,7 +2,20 @@
 
 A text-to-SQL analyst built on a small open model that checks its own queries and declines when it is unsure.
 
-**Status:** early development. The untrained base model scores 29.0% on the standard BIRD dev set (1,532 of 1,534 questions) and 2.6% on the much harder BIRD Mini-Dev 2026. On our own validation set (604 questions, 15 unseen databases), fine-tuning raised accuracy from 37.6% to 66.1%. The trained model has not been run on the test sets yet, and cost is not measured. See [PROGRESS.md](PROGRESS.md) for the current phase and [PROJECT_SPEC.md](PROJECT_SPEC.md) for the design.
+**Status:** working on a laptop with a 4 GB GPU, not released yet. See [PROGRESS.md](PROGRESS.md) for the current phase and [PROJECT_SPEC.md](PROJECT_SPEC.md) for the design.
+
+## Results
+
+Measured once on two test sets after everything was frozen, with 95% intervals. The model never saw their databases in training.
+
+| Test set | Before training | The app, always answering | Questions it chooses to answer | Right among those |
+|---|---|---|---|---|
+| Standard BIRD dev (1,532 of 1,534 questions) | 29.8% (27.5 to 32.0) | **51.4% (49.0 to 53.9)** | 24.7% | **85.4% (82.0 to 88.9)** |
+| BIRD Mini-Dev 2026, much harder (500) | 4.0% (2.4 to 5.8) | **4.4% (2.6 to 6.2)** | 3.0% | 20.0%, 3 of 15 |
+
+On Mini-Dev, training made no measurable difference. The app declines almost all of its questions, and most of the few it answers are wrong.
+
+Half of the answers on the standard set took under 5.1 seconds on an RTX 3050 Ti Laptop GPU. All systems, databases and intervals are in [results/final.md](results/final.md).
 
 ## Development
 

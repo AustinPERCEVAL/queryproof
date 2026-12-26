@@ -218,6 +218,14 @@ def test_report_matches_the_published_numbers(client):
     chosen = report["validation"]["thresholds"][8]
     assert (round(chosen["coverage"], 2), round(chosen["accuracy"], 3)) == (0.41, 0.839)
     assert [test["questions"] for test in report["tests"]] == [1532, 500]
+    assert [round(100 * test["base"]["official"]["accuracy"], 1) for test in report["tests"]] == [
+        29.8,
+        4.0,
+    ]
+    assert [round(100 * test["app"]["official"]["accuracy"], 1) for test in report["tests"]] == [
+        51.4,
+        4.4,
+    ]
 
 
 def test_every_listed_database_has_examples():

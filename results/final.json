@@ -1,0 +1,1091 @@
+{
+ "note": "Official is BIRD's execution accuracy. Strict also checks repeated rows and, where the question asks for an order, row order. The two test sets must not be compared with each other or with other releases. GRPO was only piloted, so it has no row. Times are for one question at a time on an RTX 3050 Ti Laptop GPU with 4 GB, in the laptop's quiet power mode and slowed by its heat limit. Cost is electricity only: 23.1 W measured for the GPU, plus 45 W for the rest of the laptop and Rs 8 per kWh, both assumed. Rows with fewer queries are read out of the full agent run, stopping earlier, so the times of the two repair rows are upper bounds. Intervals treat questions as independent, which understates the uncertainty for a new database.",
+ "splits": {
+  "dev": {
+   "questions": 1532,
+   "runs": {
+    "base-q8_0": {
+     "split": "dev",
+     "model": "qwen3.5-2b-q8_0",
+     "revision": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1",
+     "samples": 0,
+     "repairs": 0,
+     "budget": 60.0,
+     "temperature": 1.0,
+     "max_tokens": 512,
+     "query_seconds": 15.0,
+     "started": "2026-12-26T02:13:22+00:00",
+     "commit": "229d8978186996177a5972dd4831a6daa2c332dd",
+     "uncommitted_changes": false
+    },
+    "agent-q8_0": {
+     "split": "dev",
+     "model": "sft-plan-q8_0",
+     "revision": "ffcc554d64325cbfab15044684683fadfbb68ccf648307777450b5500e329b72",
+     "samples": 8,
+     "repairs": 2,
+     "budget": 60.0,
+     "temperature": 1.0,
+     "max_tokens": 512,
+     "query_seconds": 15.0,
+     "started": "2026-12-26T03:35:09+00:00",
+     "commit": "229d8978186996177a5972dd4831a6daa2c332dd",
+     "uncommitted_changes": false
+    },
+    "agent-q5_k_m": {
+     "split": "dev",
+     "model": "sft-plan-q5_k_m",
+     "revision": "c8f4702b95cde37fc61ecf55e5c86bd2c0def59f72e327c3cd53953c29e21733",
+     "samples": 8,
+     "repairs": 0,
+     "budget": 60.0,
+     "temperature": 1.0,
+     "max_tokens": 512,
+     "query_seconds": 15.0,
+     "started": "2026-12-25T22:15:45+00:00",
+     "commit": "229d8978186996177a5972dd4831a6daa2c332dd",
+     "uncommitted_changes": false
+    }
+   },
+   "rows": {
+    "base": {
+     "label": "Base model",
+     "answered": 0.608355091383812,
+     "seconds": {
+      "p50": 1.59,
+      "p95": 5.28,
+      "mean": 1.96
+     },
+     "official": {
+      "accuracy": 0.29765013054830286,
+      "interval": [
+       0.2748041775456919,
+       0.3198433420365535
+      ],
+      "change": null
+     },
+     "strict": {
+      "accuracy": 0.26762402088772846,
+      "interval": [
+       0.2454308093994778,
+       0.2891644908616188
+      ],
+      "change": null
+     },
+     "compared_with": null,
+     "rupees_per_1000": 0.3
+    },
+    "sft": {
+     "label": "+ fine-tuning (SFT)",
+     "answered": 0.8498694516971279,
+     "seconds": {
+      "p50": 2.53,
+      "p95": 6.22,
+      "mean": 3.07
+     },
+     "official": {
+      "accuracy": 0.4902088772845953,
+      "interval": [
+       0.4654046997389034,
+       0.5143603133159269
+      ],
+      "change": {
+       "difference": 0.19255874673629242,
+       "interval": [
+        0.16840731070496084,
+        0.21736292428198434
+       ],
+       "fixed": 361,
+       "broken": 66,
+       "p_value": 2.6181521485935466e-50
+      }
+     },
+     "strict": {
+      "accuracy": 0.43276762402088775,
+      "interval": [
+       0.40796344647519583,
+       0.45691906005221933
+      ],
+      "change": {
+       "difference": 0.16514360313315926,
+       "interval": [
+        0.14033942558746737,
+        0.18994778067885118
+       ],
+       "fixed": 329,
+       "broken": 76,
+       "p_value": 1.3245873706310228e-38
+      }
+     },
+     "compared_with": "base",
+     "rupees_per_1000": 0.5
+    },
+    "repair": {
+     "label": "SFT + repair",
+     "answered": 0.912532637075718,
+     "seconds": {
+      "p50": 2.7,
+      "p95": 17.98,
+      "mean": 4.88
+     },
+     "official": {
+      "accuracy": 0.4993472584856397,
+      "interval": [
+       0.4745430809399478,
+       0.5234986945169713
+      ],
+      "change": {
+       "difference": 0.009138381201044387,
+       "interval": [
+        0.0045691906005221935,
+        0.014360313315926894
+       ],
+       "fixed": 14,
+       "broken": 0,
+       "p_value": 0.0001220703125
+      }
+     },
+     "strict": {
+      "accuracy": 0.43929503916449086,
+      "interval": [
+       0.41449086161879894,
+       0.46344647519582244
+      ],
+      "change": {
+       "difference": 0.006527415143603133,
+       "interval": [
+        0.0026109660574412533,
+        0.011096605744125326
+       ],
+       "fixed": 10,
+       "broken": 0,
+       "p_value": 0.001953125
+      }
+     },
+     "compared_with": "sft",
+     "rupees_per_1000": 0.7
+    },
+    "voting": {
+     "label": "SFT + voting",
+     "answered": 0.9738903394255874,
+     "seconds": {
+      "p50": 5.96,
+      "p95": 17.04,
+      "mean": 7.09
+     },
+     "official": {
+      "accuracy": 0.5163185378590078,
+      "interval": [
+       0.49216710182767626,
+       0.5411227154046997
+      ],
+      "change": {
+       "difference": 0.02610966057441253,
+       "interval": [
+        0.015013054830287207,
+        0.037859007832898174
+       ],
+       "fixed": 63,
+       "broken": 23,
+       "p_value": 1.876279690007309e-05
+      }
+     },
+     "strict": {
+      "accuracy": 0.4510443864229765,
+      "interval": [
+       0.4262402088772846,
+       0.4751958224543081
+      ],
+      "change": {
+       "difference": 0.018276762402088774,
+       "interval": [
+        0.007832898172323759,
+        0.0293733681462141
+       ],
+       "fixed": 51,
+       "broken": 23,
+       "p_value": 0.0015162236642818612
+      }
+     },
+     "compared_with": "sft",
+     "rupees_per_1000": 1.1
+    },
+    "voting+repair": {
+     "label": "SFT + voting + repair",
+     "answered": 0.9947780678851175,
+     "seconds": {
+      "p50": 8.3,
+      "p95": 36.28,
+      "mean": 11.32
+     },
+     "official": {
+      "accuracy": 0.52088772845953,
+      "interval": [
+       0.49673629242819844,
+       0.5456919060052219
+      ],
+      "change": {
+       "difference": 0.0045691906005221935,
+       "interval": [
+        -0.0013054830287206266,
+        0.010443864229765013
+       ],
+       "fixed": 14,
+       "broken": 7,
+       "p_value": 0.18924713134765625
+      }
+     },
+     "strict": {
+      "accuracy": 0.456266318537859,
+      "interval": [
+       0.4314621409921671,
+       0.4804177545691906
+      ],
+      "change": {
+       "difference": 0.005221932114882507,
+       "interval": [
+        0.0,
+        0.011096605744125326
+       ],
+       "fixed": 13,
+       "broken": 5,
+       "p_value": 0.09625244140625
+      }
+     },
+     "compared_with": "voting",
+     "rupees_per_1000": 1.7
+    },
+    "app": {
+     "label": "SFT + voting, Q5 (the app)",
+     "answered": 0.9673629242819843,
+     "seconds": {
+      "p50": 5.03,
+      "p95": 13.79,
+      "mean": 5.94
+     },
+     "official": {
+      "accuracy": 0.5143603133159269,
+      "interval": [
+       0.4902088772845953,
+       0.5391644908616188
+      ],
+      "change": {
+       "difference": -0.0019582245430809398,
+       "interval": [
+        -0.015013054830287207,
+        0.011096605744125326
+       ],
+       "fixed": 48,
+       "broken": 51,
+       "p_value": 0.8408215252256425
+      }
+     },
+     "strict": {
+      "accuracy": 0.4595300261096606,
+      "interval": [
+       0.4347258485639687,
+       0.48368146214099217
+      ],
+      "change": {
+       "difference": 0.008485639686684074,
+       "interval": [
+        -0.0039164490861618795,
+        0.020887728459530026
+       ],
+       "fixed": 54,
+       "broken": 41,
+       "p_value": 0.21805368187049984
+      }
+     },
+     "compared_with": "voting",
+     "rupees_per_1000": 0.9,
+     "declining": {
+      "official": {
+       "coverage": 0.24673629242819844,
+       "answered": 378,
+       "accuracy": 0.8544973544973545,
+       "interval": [
+        0.8201058201058201,
+        0.8888888888888888
+       ],
+       "accuracy_if_not_declined": 0.40294627383015597,
+       "calibration_error": 0.03214926120290152,
+       "area_under_risk_coverage": 0.26260607779161405,
+       "area_if_random": 0.4856396866840717
+      },
+      "strict": {
+       "coverage": 0.24673629242819844,
+       "answered": 378,
+       "accuracy": 0.783068783068783,
+       "interval": [
+        0.7407407407407407,
+        0.8227513227513228
+       ],
+       "accuracy_if_not_declined": 0.3535528596187175,
+       "calibration_error": 0.08202270575664174,
+       "area_under_risk_coverage": 0.33115307961247437,
+       "area_if_random": 0.5404699738903411
+      }
+     },
+     "by_db_id": {
+      "california_schools": {
+       "questions": 89,
+       "base": 0.011235955056179775,
+       "app": 0.1797752808988764,
+       "change": {
+        "difference": 0.16853932584269662,
+        "interval": [
+         0.0898876404494382,
+         0.24719101123595505
+        ],
+        "fixed": 15,
+        "broken": 0,
+        "p_value": 6.103515625e-05
+       }
+      },
+      "card_games": {
+       "questions": 190,
+       "base": 0.3526315789473684,
+       "app": 0.5105263157894737,
+       "change": {
+        "difference": 0.15789473684210525,
+        "interval": [
+         0.08947368421052632,
+         0.23157894736842105
+        ],
+        "fixed": 41,
+        "broken": 11,
+        "p_value": 3.5887916129517805e-05
+       }
+      },
+      "codebase_community": {
+       "questions": 186,
+       "base": 0.489247311827957,
+       "app": 0.6397849462365591,
+       "change": {
+        "difference": 0.15053763440860216,
+        "interval": [
+         0.08602150537634409,
+         0.22043010752688172
+        ],
+        "fixed": 37,
+        "broken": 9,
+        "p_value": 4.0560361327379724e-05
+       }
+      },
+      "debit_card_specializing": {
+       "questions": 64,
+       "base": 0.21875,
+       "app": 0.5,
+       "change": {
+        "difference": 0.28125,
+        "interval": [
+         0.140625,
+         0.421875
+        ],
+        "fixed": 21,
+        "broken": 3,
+        "p_value": 0.0002771615982055664
+       }
+      },
+      "european_football_2": {
+       "questions": 128,
+       "base": 0.3671875,
+       "app": 0.5625,
+       "change": {
+        "difference": 0.1953125,
+        "interval": [
+         0.1015625,
+         0.2890625
+        ],
+        "fixed": 34,
+        "broken": 9,
+        "p_value": 0.00017015517460094998
+       }
+      },
+      "financial": {
+       "questions": 106,
+       "base": 0.04716981132075472,
+       "app": 0.11320754716981132,
+       "change": {
+        "difference": 0.0660377358490566,
+        "interval": [
+         0.009433962264150943,
+         0.12264150943396226
+        ],
+        "fixed": 8,
+        "broken": 1,
+        "p_value": 0.0390625
+       }
+      },
+      "formula_1": {
+       "questions": 174,
+       "base": 0.25287356321839083,
+       "app": 0.4885057471264368,
+       "change": {
+        "difference": 0.23563218390804597,
+        "interval": [
+         0.1724137931034483,
+         0.2988505747126437
+        ],
+        "fixed": 42,
+        "broken": 1,
+        "p_value": 1.000444171950221e-11
+       }
+      },
+      "student_club": {
+       "questions": 158,
+       "base": 0.4177215189873418,
+       "app": 0.8037974683544303,
+       "change": {
+        "difference": 0.3860759493670886,
+        "interval": [
+         0.3037974683544304,
+         0.46835443037974683
+        ],
+        "fixed": 64,
+        "broken": 3,
+        "p_value": 6.801200228001569e-16
+       }
+      },
+      "superhero": {
+       "questions": 129,
+       "base": 0.4186046511627907,
+       "app": 0.7906976744186046,
+       "change": {
+        "difference": 0.37209302325581395,
+        "interval": [
+         0.26356589147286824,
+         0.4806201550387597
+        ],
+        "fixed": 57,
+        "broken": 9,
+        "p_value": 1.1827848105236058e-09
+       }
+      },
+      "thrombosis_prediction": {
+       "questions": 163,
+       "base": 0.12883435582822086,
+       "app": 0.3803680981595092,
+       "change": {
+        "difference": 0.25153374233128833,
+        "interval": [
+         0.17177914110429449,
+         0.3312883435582822
+        ],
+        "fixed": 47,
+        "broken": 6,
+        "p_value": 5.805322444984995e-09
+       }
+      },
+      "toxicology": {
+       "questions": 145,
+       "base": 0.31724137931034485,
+       "app": 0.4413793103448276,
+       "change": {
+        "difference": 0.12413793103448276,
+        "interval": [
+         0.05517241379310345,
+         0.19310344827586207
+        ],
+        "fixed": 23,
+        "broken": 5,
+        "p_value": 0.0009122341871261597
+       }
+      }
+     },
+     "by_difficulty": {
+      "challenging": {
+       "questions": 231,
+       "base": 0.08658008658008658,
+       "app": 0.22077922077922077,
+       "change": {
+        "difference": 0.1341991341991342,
+        "interval": [
+         0.08225108225108226,
+         0.19047619047619047
+        ],
+        "fixed": 37,
+        "broken": 6,
+        "p_value": 1.636124125070637e-06
+       }
+      },
+      "moderate": {
+       "questions": 443,
+       "base": 0.19413092550790068,
+       "app": 0.4401805869074492,
+       "change": {
+        "difference": 0.24604966139954854,
+        "interval": [
+         0.20090293453724606,
+         0.29345372460496616
+        ],
+        "fixed": 125,
+        "broken": 16,
+        "p_value": 3.954450169729124e-22
+       }
+      },
+      "simple": {
+       "questions": 858,
+       "base": 0.40792540792540793,
+       "app": 0.6317016317016317,
+       "change": {
+        "difference": 0.22377622377622378,
+        "interval": [
+         0.18997668997668998,
+         0.25874125874125875
+        ],
+        "fixed": 227,
+        "broken": 35,
+        "p_value": 1.249490659000428e-35
+       }
+      }
+     }
+    }
+   }
+  },
+  "test": {
+   "questions": 500,
+   "runs": {
+    "base-q8_0": {
+     "split": "test",
+     "model": "qwen3.5-2b-q8_0",
+     "revision": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1",
+     "samples": 0,
+     "repairs": 0,
+     "budget": 60.0,
+     "temperature": 1.0,
+     "max_tokens": 512,
+     "query_seconds": 15.0,
+     "started": "2026-12-26T03:07:10+00:00",
+     "commit": "229d8978186996177a5972dd4831a6daa2c332dd",
+     "uncommitted_changes": false
+    },
+    "agent-q8_0": {
+     "split": "test",
+     "model": "sft-plan-q8_0",
+     "revision": "ffcc554d64325cbfab15044684683fadfbb68ccf648307777450b5500e329b72",
+     "samples": 8,
+     "repairs": 2,
+     "budget": 60.0,
+     "temperature": 1.0,
+     "max_tokens": 512,
+     "query_seconds": 15.0,
+     "started": "2026-12-26T08:28:13+00:00",
+     "commit": "229d8978186996177a5972dd4831a6daa2c332dd",
+     "uncommitted_changes": false
+    },
+    "agent-q5_k_m": {
+     "split": "test",
+     "model": "sft-plan-q5_k_m",
+     "revision": "c8f4702b95cde37fc61ecf55e5c86bd2c0def59f72e327c3cd53953c29e21733",
+     "samples": 8,
+     "repairs": 0,
+     "budget": 60.0,
+     "temperature": 1.0,
+     "max_tokens": 512,
+     "query_seconds": 15.0,
+     "started": "2026-12-26T00:51:16+00:00",
+     "commit": "229d8978186996177a5972dd4831a6daa2c332dd",
+     "uncommitted_changes": false
+    }
+   },
+   "rows": {
+    "base": {
+     "label": "Base model",
+     "answered": 0.49,
+     "seconds": {
+      "p50": 2.32,
+      "p95": 8.88,
+      "mean": 3.06
+     },
+     "official": {
+      "accuracy": 0.04,
+      "interval": [
+       0.024,
+       0.058
+      ],
+      "change": null
+     },
+     "strict": {
+      "accuracy": 0.036,
+      "interval": [
+       0.02,
+       0.052
+      ],
+      "change": null
+     },
+     "compared_with": null,
+     "rupees_per_1000": 0.5
+    },
+    "sft": {
+     "label": "+ fine-tuning (SFT)",
+     "answered": 0.696,
+     "seconds": {
+      "p50": 3.63,
+      "p95": 10.04,
+      "mean": 4.81
+     },
+     "official": {
+      "accuracy": 0.036,
+      "interval": [
+       0.02,
+       0.052
+      ],
+      "change": {
+       "difference": -0.004,
+       "interval": [
+        -0.024,
+        0.016
+       ],
+       "fixed": 12,
+       "broken": 14,
+       "p_value": 0.8450189828872681
+      }
+     },
+     "strict": {
+      "accuracy": 0.03,
+      "interval": [
+       0.016,
+       0.046
+      ],
+      "change": {
+       "difference": -0.006,
+       "interval": [
+        -0.026,
+        0.014
+       ],
+       "fixed": 11,
+       "broken": 14,
+       "p_value": 0.6900379657745361
+      }
+     },
+     "compared_with": "base",
+     "rupees_per_1000": 0.7
+    },
+    "repair": {
+     "label": "SFT + repair",
+     "answered": 0.816,
+     "seconds": {
+      "p50": 4.1,
+      "p95": 29.25,
+      "mean": 8.97
+     },
+     "official": {
+      "accuracy": 0.036,
+      "interval": [
+       0.02,
+       0.052
+      ],
+      "change": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "fixed": 0,
+       "broken": 0,
+       "p_value": 1.0
+      }
+     },
+     "strict": {
+      "accuracy": 0.03,
+      "interval": [
+       0.016,
+       0.046
+      ],
+      "change": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "fixed": 0,
+       "broken": 0,
+       "p_value": 1.0
+      }
+     },
+     "compared_with": "sft",
+     "rupees_per_1000": 1.4
+    },
+    "voting": {
+     "label": "SFT + voting",
+     "answered": 0.944,
+     "seconds": {
+      "p50": 9.79,
+      "p95": 21.67,
+      "mean": 11.38
+     },
+     "official": {
+      "accuracy": 0.04,
+      "interval": [
+       0.024,
+       0.058
+      ],
+      "change": {
+       "difference": 0.004,
+       "interval": [
+        -0.006,
+        0.014
+       ],
+       "fixed": 4,
+       "broken": 2,
+       "p_value": 0.6875
+      }
+     },
+     "strict": {
+      "accuracy": 0.034,
+      "interval": [
+       0.02,
+       0.05
+      ],
+      "change": {
+       "difference": 0.004,
+       "interval": [
+        -0.006,
+        0.014
+       ],
+       "fixed": 4,
+       "broken": 2,
+       "p_value": 0.6875
+      }
+     },
+     "compared_with": "sft",
+     "rupees_per_1000": 1.7
+    },
+    "voting+repair": {
+     "label": "SFT + voting + repair",
+     "answered": 0.988,
+     "seconds": {
+      "p50": 17.57,
+      "p95": 46.08,
+      "mean": 20.69
+     },
+     "official": {
+      "accuracy": 0.04,
+      "interval": [
+       0.024,
+       0.058
+      ],
+      "change": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "fixed": 0,
+       "broken": 0,
+       "p_value": 1.0
+      }
+     },
+     "strict": {
+      "accuracy": 0.034,
+      "interval": [
+       0.02,
+       0.05
+      ],
+      "change": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "fixed": 0,
+       "broken": 0,
+       "p_value": 1.0
+      }
+     },
+     "compared_with": "voting",
+     "rupees_per_1000": 3.1
+    },
+    "app": {
+     "label": "SFT + voting, Q5 (the app)",
+     "answered": 0.934,
+     "seconds": {
+      "p50": 8.07,
+      "p95": 18.75,
+      "mean": 9.53
+     },
+     "official": {
+      "accuracy": 0.044,
+      "interval": [
+       0.026,
+       0.062
+      ],
+      "change": {
+       "difference": 0.004,
+       "interval": [
+        -0.008,
+        0.016
+       ],
+       "fixed": 6,
+       "broken": 4,
+       "p_value": 0.75390625
+      }
+     },
+     "strict": {
+      "accuracy": 0.036,
+      "interval": [
+       0.02,
+       0.052
+      ],
+      "change": {
+       "difference": 0.002,
+       "interval": [
+        -0.01,
+        0.014
+       ],
+       "fixed": 5,
+       "broken": 4,
+       "p_value": 1.0
+      }
+     },
+     "compared_with": "voting",
+     "rupees_per_1000": 1.4,
+     "declining": {
+      "official": {
+       "coverage": 0.03,
+       "answered": 15,
+       "accuracy": 0.2,
+       "interval": [
+        0.0,
+        0.4
+       ],
+       "accuracy_if_not_declined": 0.03917525773195876,
+       "calibration_error": 0.2860186178382267,
+       "area_under_risk_coverage": 0.9151472256242106,
+       "area_if_random": 0.9559999999999995
+      },
+      "strict": {
+       "coverage": 0.03,
+       "answered": 15,
+       "accuracy": 0.13333333333333333,
+       "interval": [
+        0.0,
+        0.3333333333333333
+       ],
+       "accuracy_if_not_declined": 0.032989690721649485,
+       "calibration_error": 0.2940186178382267,
+       "area_under_risk_coverage": 0.9365164950453232,
+       "area_if_random": 0.9640000000000002
+      }
+     },
+     "by_db_id": {
+      "california_schools": {
+       "questions": 49,
+       "base": 0.02040816326530612,
+       "app": 0.02040816326530612,
+       "change": {
+        "difference": 0.0,
+        "interval": [
+         -0.061224489795918366,
+         0.061224489795918366
+        ],
+        "fixed": 1,
+        "broken": 1,
+        "p_value": 1.0
+       }
+      },
+      "card_games": {
+       "questions": 69,
+       "base": 0.057971014492753624,
+       "app": 0.043478260869565216,
+       "change": {
+        "difference": -0.014492753623188406,
+        "interval": [
+         -0.07246376811594203,
+         0.028985507246376812
+        ],
+        "fixed": 1,
+        "broken": 2,
+        "p_value": 1.0
+       }
+      },
+      "codebase_community": {
+       "questions": 31,
+       "base": 0.06451612903225806,
+       "app": 0.03225806451612903,
+       "change": {
+        "difference": -0.03225806451612903,
+        "interval": [
+         -0.16129032258064516,
+         0.06451612903225806
+        ],
+        "fixed": 1,
+        "broken": 2,
+        "p_value": 1.0
+       }
+      },
+      "debit_card_specializing": {
+       "questions": 14,
+       "base": 0.07142857142857142,
+       "app": 0.0,
+       "change": {
+        "difference": -0.07142857142857142,
+        "interval": [
+         -0.21428571428571427,
+         0.0
+        ],
+        "fixed": 0,
+        "broken": 1,
+        "p_value": 1.0
+       }
+      },
+      "european_football_2": {
+       "questions": 31,
+       "base": 0.06451612903225806,
+       "app": 0.06451612903225806,
+       "change": {
+        "difference": 0.0,
+        "interval": [
+         -0.0967741935483871,
+         0.0967741935483871
+        ],
+        "fixed": 1,
+        "broken": 1,
+        "p_value": 1.0
+       }
+      },
+      "financial": {
+       "questions": 46,
+       "base": 0.043478260869565216,
+       "app": 0.043478260869565216,
+       "change": {
+        "difference": 0.0,
+        "interval": [
+         -0.06521739130434782,
+         0.06521739130434782
+        ],
+        "fixed": 1,
+        "broken": 1,
+        "p_value": 1.0
+       }
+      },
+      "formula_1": {
+       "questions": 55,
+       "base": 0.05454545454545454,
+       "app": 0.03636363636363636,
+       "change": {
+        "difference": -0.01818181818181818,
+        "interval": [
+         -0.09090909090909091,
+         0.05454545454545454
+        ],
+        "fixed": 2,
+        "broken": 3,
+        "p_value": 1.0
+       }
+      },
+      "student_club": {
+       "questions": 37,
+       "base": 0.02702702702702703,
+       "app": 0.13513513513513514,
+       "change": {
+        "difference": 0.10810810810810811,
+        "interval": [
+         0.02702702702702703,
+         0.21621621621621623
+        ],
+        "fixed": 4,
+        "broken": 0,
+        "p_value": 0.125
+       }
+      },
+      "superhero": {
+       "questions": 50,
+       "base": 0.02,
+       "app": 0.02,
+       "change": {
+        "difference": 0.0,
+        "interval": [
+         -0.06,
+         0.06
+        ],
+        "fixed": 1,
+        "broken": 1,
+        "p_value": 1.0
+       }
+      },
+      "thrombosis_prediction": {
+       "questions": 86,
+       "base": 0.023255813953488372,
+       "app": 0.023255813953488372,
+       "change": {
+        "difference": 0.0,
+        "interval": [
+         -0.046511627906976744,
+         0.046511627906976744
+        ],
+        "fixed": 2,
+        "broken": 2,
+        "p_value": 1.0
+       }
+      },
+      "toxicology": {
+       "questions": 32,
+       "base": 0.03125,
+       "app": 0.09375,
+       "change": {
+        "difference": 0.0625,
+        "interval": [
+         0.0,
+         0.15625
+        ],
+        "fixed": 2,
+        "broken": 0,
+        "p_value": 0.5
+       }
+      }
+     },
+     "by_difficulty": {
+      "challenging": {
+       "questions": 460,
+       "base": 0.030434782608695653,
+       "app": 0.03695652173913044,
+       "change": {
+        "difference": 0.006521739130434782,
+        "interval": [
+         -0.013043478260869565,
+         0.02608695652173913
+        ],
+        "fixed": 13,
+        "broken": 10,
+        "p_value": 0.6776394844055176
+       }
+      },
+      "moderate": {
+       "questions": 32,
+       "base": 0.125,
+       "app": 0.125,
+       "change": {
+        "difference": 0.0,
+        "interval": [
+         -0.15625,
+         0.15625
+        ],
+        "fixed": 3,
+        "broken": 3,
+        "p_value": 1.0
+       }
+      },
+      "simple": {
+       "questions": 8,
+       "base": 0.25,
+       "app": 0.125,
+       "change": {
+        "difference": -0.125,
+        "interval": [
+         -0.375,
+         0.0
+        ],
+        "fixed": 0,
+        "broken": 1,
+        "p_value": 1.0
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

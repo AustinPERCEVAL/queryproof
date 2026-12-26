@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** finish Phase 10. The runs are `final-<split>-<system>.jsonl` in `F:/queryproof-data/agent`, started from the tag `final-evaluation`; `evaluation.run_agent` continues an interrupted one. Then `python -m evaluation.report --traces F:/queryproof-data/agent --gpu-watts <measured>`.
+**Next action:** Phase 11, packaging and release, once the user says so. Final numbers are in "Phase 10 evidence" and `results/final.md`. Nothing has been pushed or published.
 
 ## Phases
 
@@ -14,7 +14,7 @@
 - [x] 7. Export and local serving (gate passed 2026-12-25: Q5_K_M is served)
 - [x] 8. API and web interface (gate passed 2026-12-26)
 - [x] 9. Safety evaluation (gate passed 2026-12-26)
-- [ ] 10. Final evaluation
+- [x] 10. Final evaluation (gate passed 2026-12-26: `dev` 29.8% to 51.4%, `test` 4.0% to 4.4%, no real change)
 - [ ] 11. Packaging and release
 
 ## Phase 0 evidence
@@ -299,6 +299,35 @@ Not covered: attacks by someone with skill and time to adapt, other languages, l
 - The base model is run again. The baselines from Phase 2 used an older prompt, without schema selection or value matching, so they are not in the final tables.
 - There is no GRPO row, because GRPO was only piloted, and no commercial model, which would cost money.
 - Expected from validation: 65.7% overall, and 83.9% right on the 41% answered. Both test sets are harder, `test` by far, so lower scores are likely.
+
+## Phase 10 evidence
+
+**Gate passed 2026-12-26:** `python -m evaluation.report` rebuilds `results/final.json` and `results/final.md` from `results/final-predictions.json`, byte for byte. All runs come from the tag `final-evaluation` (229d897) with no uncommitted changes. Each was run once, without interruption, and nothing was changed because of a result. Only the report's wording and rounding, the web page and the docs changed afterwards.
+
+| Official score, 95% interval | Base model | The app (Q5, voting) | Change |
+|---|---|---|---|
+| `dev`, 1,532 questions | 29.8% (27.5 to 32.0) | **51.4% (49.0 to 53.9)** | +21.7 (+19.2 to +24.2), p < 0.001 |
+| `test`, 500 questions | 4.0% (2.4 to 5.8) | **4.4% (2.6 to 6.2)** | +0.4 (-1.8 to +2.6), p = 0.86 |
+
+| When it may decline | Answered | Right among answered | Right among declined |
+|---|---|---|---|
+| `dev` | 24.7% (378) | **85.4% (82.0 to 88.9)** | 40.3% |
+| `test` | 3.0% (15) | 20.0% (0 to 40), 3 of 15 | 3.9% |
+
+- **On `test`, training made no measurable difference.** It declines 97% of those questions, but the few it answers are mostly wrong, so the confidence formula does not hold there (calibration error 0.286, against 0.032 on `dev`).
+- **`dev` is 14 points below validation (65.7%).** The accuracy among answered questions held (85.4% against 83.9%), but coverage fell from 41% to 25%.
+- Voting now has a significant gain on `dev`: +2.6 points (+1.5 to +3.8). It did not on validation (p = 0.14) or on `test`.
+- Repair of the single query gains 0.9 points on `dev` (+0.5 to +1.4), significant but small. On top of voting it gains 0.5 (p = 0.19). On `test` it gains nothing. It stays off.
+- Q5 against Q8: -0.2 points on `dev` (-1.5 to +1.1).
+- Weakest databases on `dev`: financial 11% and california_schools 18%. Best: student_club 80% and superhero 79%.
+- 181 of 1,532 first queries on `dev` still name a column that does not exist, against 445 before training. On `test` 108 of 500, against 178.
+- Speed of the app: p50 5.0 s and p95 13.8 s on `dev`, 8.1 s and 18.8 s on `test`. The laptop was in its quiet power mode and `nvidia-smi` showed the GPU slowed by heat, so these are slower than in Phase 7 and not comparable with it.
+- Electricity: about Rs 0.9 per 1,000 `dev` questions, from 23.1 W measured for the GPU (mean of samples with the GPU over 20% busy), plus assumed 45 W for the rest and Rs 8 per kWh. It leaves out the price of the laptop and of training.
+- In the Q8 run, 12 questions ran out of the 60 seconds. None had a correct query, so the scores without repair are unaffected. The app's run had none.
+
+Checks: separate code with plain `sqlite3` re-scored all 4,064 answers of the app and the base model and agreed on every one. Four `test` questions were read next to their answers. One of them was right by luck: the query measured something else and also returned 100%.
+
+Not measured: GRPO, a commercial model, questions without hints, and several users at once.
 
 ## Decisions
 

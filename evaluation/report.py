@@ -152,7 +152,7 @@ def tables(final: dict) -> str:
                 f" | {percent(row['strict']['accuracy'])} | {compared}"
                 f" | {'' if change is None else p_value(change['p_value'])}"
                 f" | {row['seconds']['p50']:.1f} | {row['seconds']['p95']:.1f}"
-                f" | {row['rupees_per_1000']:.0f} |"
+                f" | {row['rupees_per_1000']:.1f} |"
             )
         text += ["", "When the app may decline (8 of 9 queries must agree):", ""]
         text += [
@@ -215,7 +215,10 @@ def main() -> None:
         if not args.gpu_watts:
             parser.error("--traces also needs --gpu-watts")
         predictions = {
-            "hardware": "an RTX 3050 Ti Laptop GPU with 4 GB",
+            "hardware": (
+                "an RTX 3050 Ti Laptop GPU with 4 GB, in the laptop's quiet power mode and"
+                " slowed by its heat limit"
+            ),
             "gpu_watts": args.gpu_watts,
             "splits": collect(args.traces),
         }

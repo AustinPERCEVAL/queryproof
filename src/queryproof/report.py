@@ -19,6 +19,7 @@ def load_report(folder: Path) -> dict:
         }
 
     agent, quantized, speed = read("agent-val-q5_k_m"), read("quantization"), read("laptop-speed")
+    tests = read("final")["splits"]
     votes = agent["final"]["samples"] + 1
     final = agent["systems"][f"samples={votes - 1} repairs={agent['final']['repairs']}"]
 
@@ -54,10 +55,15 @@ def load_report(folder: Path) -> dict:
             "thresholds": thresholds,
         },
         "tests": [
-            {"name": name, "system": "Base model, before training"}
-            | score(metrics := read(file)["metrics"])
-            | {"questions": metrics["questions"]}
-            for name, file in (("BIRD dev", "dev-base"), ("BIRD Mini-Dev 2026", "test-base"))
+            {
+                "name": name,
+                "questions": tests[split]["questions"],
+                "base": score(tests[split]["rows"]["base"]),
+                "app": score(app := tests[split]["rows"]["app"]),
+                "seconds": app["seconds"],
+                "declining": app["declining"]["official"],
+            }
+            for name, split in (("BIRD dev", "dev"), ("BIRD Mini-Dev 2026", "test"))
         ],
         "versions": [
             {"name": name.removeprefix("sft-plan-").upper()}

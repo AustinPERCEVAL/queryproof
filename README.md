@@ -30,7 +30,7 @@ All systems, databases and intervals are in [results/final.md](results/final.md)
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
   Q[Question] --> S[Pick relevant tables,<br>columns and values]
   S --> M[Fine-tuned Qwen3.5-2B<br>writes 9 queries]
   M --> X[Read-only sandbox<br>runs each one]

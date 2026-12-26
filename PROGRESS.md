@@ -1,6 +1,6 @@
 # Progress
 
-**Next action:** finish publishing (see "Phase 11 evidence"), which needs a Hugging Face sign-in by the user.
+**Next action:** finish publishing (see "Phase 11 evidence"). The code is on GitHub as a private repository. Open: Hugging Face sign-in by the user, upload of the model, GitHub release with the demo databases, links in the README, and the user's yes before anything becomes public.
 
 ## Phases
 
@@ -339,7 +339,7 @@ Not measured: GRPO, a commercial model, questions without hints, and several use
 - **Bug found by that run:** the limit on request size did nothing on Linux. vLLM's requirements make `uv.lock` pin FastAPI 0.136.3 there, which ignores `max_body_size` silently. The app now uses Starlette's limiter, and the image check covers it.
 - `evaluation.release` passed for the served model and wrote `results/release.json`. The files to publish are in `F:/queryproof-data/release`.
 - `tests/test_docs.py` fails if a percentage in the README, report or model card is not in `results/`. It does not check numbers without a percent sign, or that a number stands in the right sentence. The README's result table is checked cell by cell.
-- CI now also builds and checks the image. **It has never run on GitHub.**
+- CI now also builds and checks the image. Its first run on GitHub (2026-12-26, private repository) passed on Linux, Windows and for the image.
 - Interview notes and resume bullets are in `private/`, which git ignores.
 
 Not verified: `compose.gpu.yaml` was only parsed, because its image is a 2.7 GB download that needs the user's yes. Linux and macOS hosts were not tried.
